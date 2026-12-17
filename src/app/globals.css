@@ -18,6 +18,7 @@
   --radius-md: 16px;
   --radius-lg: 24px;
   --radius-pill: 9999px;
+  --font-century-gothic: 'Century Gothic', 'CenturyGothic', 'AppleGothic', var(--font-gothic), sans-serif;
 }
 
 *,
@@ -72,6 +73,7 @@ img {
   color: var(--color-peach-primary);
   text-align: center;
   padding: 9px 16px;
+  font-family: var(--font-century-gothic);
   font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1247,6 +1249,21 @@ img {
 .category-showcase-header {
   text-align: center;
   margin-bottom: 42px;
+}
+
+.category-showcase-header .section-title,
+.announcement-bar,
+.hero-eyebrow,
+.section-kicker,
+.product-badge,
+.product-category,
+.reel-handle,
+.pdp-save-badge,
+.pdp-spec-label,
+.category-circle-label,
+.footer-heading,
+.testimonial-verified {
+  font-family: var(--font-century-gothic);
 }
 
 .category-sparkle {

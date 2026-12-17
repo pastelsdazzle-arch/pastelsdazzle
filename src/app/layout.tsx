@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Fraunces } from 'next/font/google';
+import { Fraunces, Montserrat, Questrial } from 'next/font/google';
 import { CartProvider } from '@/components/CartProvider';
 import './globals.css';
 
@@ -10,9 +10,16 @@ const fraunces = Fraunces({
   display: 'swap',
 });
 
-const dmSans = DM_Sans({
+const montserrat = Montserrat({
   subsets: ['latin'],
   variable: '--font-sans',
+  display: 'swap',
+});
+
+const questrial = Questrial({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-gothic',
   display: 'swap',
 });
 
@@ -28,7 +35,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${dmSans.variable}`}>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${montserrat.variable} ${questrial.variable}`}
+    >
       <body>
         <CartProvider>{children}</CartProvider>
       </body>
