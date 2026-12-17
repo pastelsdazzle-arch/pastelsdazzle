@@ -10,7 +10,7 @@
   --color-accent-terracotta: #8C4A3B;
   --color-accent-terracotta-hover: #733B2E;
   --color-gold-ring: #C9A96E;
-  --color-footer-bg: #2E1F1B;
+  --color-footer-bg: #FADBD8;
   --color-border-warm: #EFE0D6;
   --shadow-soft: 0 12px 36px -10px rgba(35, 25, 23, 0.06);
   --shadow-card: 0 18px 44px -14px rgba(140, 74, 59, 0.11);
@@ -1333,18 +1333,18 @@ img {
 /* Footer */
 .site-footer {
   background-color: var(--color-footer-bg);
-  color: var(--color-peach-primary);
-  border-top: 1px solid rgba(201, 169, 110, 0.28);
+  color: var(--color-ink-espresso);
+  border-top: 1px solid rgba(140, 74, 59, 0.18);
   padding: 56px 0 32px;
   margin-top: 48px;
 }
 
 .site-footer .brand-wordmark {
-  color: var(--color-peach-primary);
+  color: var(--color-ink-espresso);
 }
 
 .site-footer .brand-wordmark span {
-  color: var(--color-gold-ring);
+  color: var(--color-accent-terracotta);
 }
 
 .footer-grid {
@@ -1358,7 +1358,7 @@ img {
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--color-gold-ring);
+  color: var(--color-accent-terracotta);
   font-weight: 700;
   margin-bottom: 14px;
 }
@@ -1372,23 +1372,23 @@ img {
 
 .footer-list a {
   text-decoration: none;
-  color: rgba(247, 222, 206, 0.78);
+  color: var(--color-ink-cocoa);
   font-size: 0.88rem;
   transition: color 0.2s ease;
 }
 
 .footer-list a:hover {
-  color: #ffffff;
+  color: var(--color-ink-espresso);
 }
 
 .footer-bottom {
   padding-top: 22px;
-  border-top: 1px solid rgba(247, 222, 206, 0.15);
+  border-top: 1px solid rgba(140, 74, 59, 0.18);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 0.82rem;
-  color: rgba(247, 222, 206, 0.68);
+  color: var(--color-ink-cocoa);
 }
 
 /* Drawer & Modal */

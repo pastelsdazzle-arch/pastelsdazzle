@@ -1015,7 +1015,7 @@ export function StorefrontClient({
               <p
                 style={{
                   fontSize: '0.88rem',
-                  color: 'rgba(247, 222, 206, 0.78)',
+                  color: 'var(--color-ink-cocoa)',
                   maxWidth: 300,
                 }}
               >

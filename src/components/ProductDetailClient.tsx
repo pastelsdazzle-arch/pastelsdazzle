@@ -374,7 +374,11 @@ export function ProductDetailClient({
             <span>© 2026 Pastels Dazzle. All rights reserved.</span>
             <Link
               href="/"
-              style={{ color: 'var(--color-peach-primary)', textDecoration: 'none' }}
+              style={{
+                color: 'var(--color-accent-terracotta)',
+                textDecoration: 'none',
+                fontWeight: 600,
+              }}
             >
               Return to Storefront
             </Link>
