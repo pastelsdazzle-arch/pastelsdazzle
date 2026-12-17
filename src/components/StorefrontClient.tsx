@@ -139,7 +139,43 @@ export function StorefrontClient({
     );
 
     els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+
+    const glideEls = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-scroll-glide]')
+    );
+
+    const updateGlide = () => {
+      const vh = window.innerHeight || 800;
+      glideEls.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        // Progress 0 when top is near bottom of viewport, 1 when top reaches 42% up from bottom
+        const raw = (vh * 0.92 - rect.top) / (vh * 0.5);
+        const p = Math.min(1, Math.max(0, raw));
+        const tx = (1 - p) * 100;
+        el.style.transform = `translate3d(${tx.toFixed(2)}%, 0, 0)`;
+        el.style.opacity = p <= 0.02 ? '0' : String(Math.min(1, p * 1.25));
+      });
+    };
+
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        updateGlide();
+      });
+    };
+
+    updateGlide();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
@@ -275,18 +311,13 @@ export function StorefrontClient({
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const renderProductCard = (product: Product, idx = 0) => {
+  const renderProductCard = (product: Product) => {
     const primaryImage = product.images[0];
     const isSaved = wishlist.includes(product.id);
     const productHref = `/products/${product.slug}`;
 
     return (
-      <article
-        key={product.id}
-        className="product-card"
-        data-reveal="right"
-        style={{ '--reveal-delay': `${idx * 120}ms` } as React.CSSProperties}
-      >
+      <article key={product.id} className="product-card">
         <div className="product-media">
           {product.badge && (
             <span className="product-badge">{product.badge}</span>
@@ -671,8 +702,8 @@ export function StorefrontClient({
                 <h2 className="section-title">Best Sellers</h2>
               </div>
             </div>
-            <div className="product-grid">
-              {bestSellers.map((product, idx) => renderProductCard(product, idx))}
+            <div className="product-grid" data-scroll-glide>
+              {bestSellers.map((product) => renderProductCard(product))}
             </div>
           </div>
         </section>
@@ -690,8 +721,8 @@ export function StorefrontClient({
                 <h2 className="section-title">New Arrivals</h2>
               </div>
             </div>
-            <div className="product-grid">
-              {newArrivals.map((product, idx) => renderProductCard(product, idx))}
+            <div className="product-grid" data-scroll-glide>
+              {newArrivals.map((product) => renderProductCard(product))}
             </div>
           </div>
         </section>
@@ -709,10 +740,8 @@ export function StorefrontClient({
                 <h2 className="section-title">Exclusive Picks</h2>
               </div>
             </div>
-            <div className="product-grid">
-              {exclusivePicks.map((product, idx) =>
-                renderProductCard(product, idx)
-              )}
+            <div className="product-grid" data-scroll-glide>
+              {exclusivePicks.map((product) => renderProductCard(product))}
             </div>
           </div>
         </section>

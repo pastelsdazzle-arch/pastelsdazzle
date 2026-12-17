@@ -1511,8 +1511,20 @@ img {
   transform: translate3d(0, 0, 0);
 }
 
+/* Scroll-linked right-to-left glide (blank initially -> glides to 0% -> stops) */
+section {
+  overflow-x: clip;
+}
+
+[data-scroll-glide] {
+  opacity: 0;
+  transform: translate3d(100%, 0, 0);
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
+  [data-reveal],
+  [data-scroll-glide] {
     opacity: 1;
     transform: none;
     transition: none;
