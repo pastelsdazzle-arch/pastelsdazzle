@@ -132,20 +132,45 @@ export function StorefrontClient({
     const targets = Array.from(new Set([...revealEls, ...glideSections]));
     if (targets.length === 0) return;
 
+    let lastScrollY = window.scrollY;
+    let isScrollingDown = true;
+
+    const handleScrollDir = () => {
+      const currentY = window.scrollY;
+      isScrollingDown = currentY >= lastScrollY;
+      lastScrollY = currentY;
+    };
+
+    window.addEventListener('scroll', handleScrollDir, { passive: true });
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
+          const target = entry.target as HTMLElement;
+          if (!entry.isIntersecting) return;
+
+          // Only animate when moving top-to-bottom; if scrolling backward, snap to exact position immediately
+          if (!isScrollingDown || entry.boundingClientRect.top < 0) {
+            const glideChild = target.querySelector<HTMLElement>('[data-scroll-glide]');
+            if (glideChild) glideChild.style.transition = 'none';
+            target.style.transition = 'none';
+            target.classList.add('is-visible');
+            observer.unobserve(target);
+            return;
           }
+
+          target.classList.add('is-visible');
+          observer.unobserve(target);
         });
       },
       { threshold: 0.05, rootMargin: '0px 0px -10px 0px' }
     );
 
     targets.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', handleScrollDir);
+    };
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
@@ -722,66 +747,6 @@ export function StorefrontClient({
           </div>
         </section>
 
-        {/* Atelier Craftsmanship Section */}
-        <section id="atelier" className="section-pad" style={{ paddingTop: 12 }}>
-          <div className="container">
-            <div className="craft-banner" data-reveal="up">
-              <div>
-                <div className="section-kicker">Material Integrity</div>
-                <h2 className="section-title" style={{ marginBottom: 16 }}>
-                  Crafted for longevity, tinted in soft peach.
-                </h2>
-                <p
-                  style={{
-                    color: 'var(--color-ink-cocoa)',
-                    fontSize: '0.96rem',
-                  }}
-                >
-                  Every Pastels Dazzle piece is cut from LWG-certified Italian
-                  hides, edge-painted by hand in three coats, and fitted with
-                  custom-milled solid brass hardware that patinates gracefully.
-                </p>
-
-                <div className="craft-features">
-                  <div className="craft-box">
-                    <h4>Hand-Painted Edges</h4>
-                    <p>Triple-sealed seams resist cracking through daily wear.</p>
-                  </div>
-                  <div className="craft-box">
-                    <h4>Brushed Brass</h4>
-                    <p>Nickel-free clasps tested for 20,000+ smooth turns.</p>
-                  </div>
-                  <div className="craft-box">
-                    <h4>Suede-Lined</h4>
-                    <p>Soft micro-suede interiors protect phones and sunglasses.</p>
-                  </div>
-                  <div className="craft-box">
-                    <h4>Small-Batch</h4>
-                    <p>Numbered seasonal runs to eliminate overproduction.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  position: 'relative',
-                  aspectRatio: '4 / 3',
-                  borderRadius: 'var(--radius-md)',
-                  overflow: 'hidden',
-                  border: '1px solid var(--color-border-warm)',
-                }}
-              >
-                <Image
-                  src="/images/bag-baguette-apricot.jpg"
-                  alt="Hand-braided Paloma Woven Baguette in Apricot Blush"
-                  fill
-                  sizes="(max-width: 1080px) 100vw, 45vw"
-                  style={{ objectFit: 'cover' }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* Bag Reels Section */}
         <section id="reels" className="section-pad" style={{ paddingTop: 12 }}>
