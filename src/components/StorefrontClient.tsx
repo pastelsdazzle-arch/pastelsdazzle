@@ -50,8 +50,6 @@ interface ClientTestimonial {
   quote: string;
 }
 
-type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
-
 const HERO_BANNERS = [
   {
     id: 'banner-1',
