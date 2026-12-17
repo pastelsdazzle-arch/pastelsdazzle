@@ -451,6 +451,27 @@ export function StorefrontClient({
             </div>
           </div>
         )}
+
+        <nav className="mobile-nav-strip" aria-label="Mobile Quick Navigation">
+          <a href="#categories" className="mobile-nav-pill">
+            Categories
+          </a>
+          <a href="#best-sellers" className="mobile-nav-pill">
+            Best Sellers
+          </a>
+          <a href="#new-arrivals" className="mobile-nav-pill">
+            New Arrivals
+          </a>
+          <a href="#reels" className="mobile-nav-pill">
+            Reels
+          </a>
+          <a href="#testimonials" className="mobile-nav-pill">
+            Reviews
+          </a>
+          <a href="#collection" className="mobile-nav-pill">
+            All Bags
+          </a>
+        </nav>
       </header>
 
       {/* Pure Image-Only Rotating Homepage Banner */}

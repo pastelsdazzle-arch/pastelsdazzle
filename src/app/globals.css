@@ -1461,6 +1461,10 @@ img {
   gap: 10px;
 }
 
+.mobile-nav-strip {
+  display: none;
+}
+
 @media (max-width: 1080px) {
   .product-grid,
   .category-circle-grid,
@@ -1469,6 +1473,9 @@ img {
   }
   .banner-track {
     grid-template-columns: 1fr 1fr;
+  }
+  .banner-slide:nth-child(3) {
+    display: none;
   }
   .testimonials-grid {
     grid-template-columns: 1fr;
@@ -1487,41 +1494,346 @@ img {
 }
 
 @media (max-width: 680px) {
+  .announcement-bar {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    padding: 8px 12px;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .header-inner {
+    padding: 11px 16px;
+    gap: 12px;
+  }
+
+  .brand-wordmark {
+    font-size: 1.45rem;
+  }
+
   .nav-links {
     display: none;
   }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .search-bar-wrap {
+    padding: 0 16px 12px;
+  }
+
+  .mobile-nav-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 16px 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-nav-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-nav-pill {
+    flex: 0 0 auto;
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    background: rgba(253, 246, 241, 0.85);
+    border: 1px solid var(--color-border-warm);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--color-ink-espresso);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* Single crisp rotating hero banner on mobile */
+  .hero-banner-section {
+    padding: 14px 0 22px;
+  }
+
+  .banner-carousel-wrap {
+    padding: 0 16px;
+  }
+
   .banner-track {
     grid-template-columns: 1fr;
+    gap: 0;
   }
+
+  .banner-slide:nth-child(2),
+  .banner-slide:nth-child(3) {
+    display: none;
+  }
+
+  .banner-slide {
+    border-width: 3px;
+    border-radius: var(--radius-md);
+  }
+
+  .banner-slide.is-active {
+    transform: none;
+  }
+
+  /* Compact 2x2 value strip */
+  .value-strip {
+    padding: 14px 0;
+  }
+
+  .value-strip-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px 10px;
+  }
+
+  .value-item {
+    justify-content: flex-start;
+    font-size: 0.74rem;
+    gap: 7px;
+  }
+
+  /* Sections & Headers */
+  .section-pad {
+    padding: 44px 0;
+  }
+
+  .shop-category-section {
+    padding: 40px 0 28px;
+  }
+
+  .category-showcase-header {
+    margin-bottom: 26px;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  /* Circular categories */
+  .category-circle-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 12px;
+  }
+
+  .category-circle-frame {
+    width: min(144px, 39vw);
+    height: min(144px, 39vw);
+    padding: 4px;
+  }
+
+  .category-circle-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.11em;
+  }
+
+  /* Filter pills horizontal scroll */
+  .filter-bar {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .category-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .category-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-btn {
+    flex: 0 0 auto;
+    padding: 7px 14px;
+    font-size: 0.8rem;
+  }
+
+  .sort-select {
+    width: 100%;
+  }
+
+  /* 2-column boutique product grid on mobile */
   .product-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
+
+  .product-card {
+    border-radius: var(--radius-sm);
+  }
+
+  .product-badge {
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    font-size: 0.62rem;
+  }
+
+  .wishlist-btn {
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .quick-add-overlay {
+    display: none;
+  }
+
+  .product-body {
+    padding: 11px;
+  }
+
+  .product-category {
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+  }
+
+  .product-name {
+    font-size: 1rem;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+
+  .product-body p {
+    display: none;
+  }
+
+  .product-price {
+    font-size: 0.88rem;
+  }
+
+  .card-compare-price {
+    font-size: 0.74rem;
+  }
+
+  .swatch-dot {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* 2-column reels grid on mobile */
+  .reels-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .reel-card {
+    border-radius: var(--radius-md);
+  }
+
+  .reel-top-bar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .reel-duration {
+    font-size: 0.62rem;
+    padding: 3px 7px;
+  }
+
+  .reel-play-pill {
+    width: 34px;
+    height: 34px;
+  }
+
+  .reel-bottom-info {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .reel-handle {
+    font-size: 0.62rem;
+  }
+
+  .reel-title {
+    font-size: 0.96rem;
+    margin-bottom: 6px;
+  }
+
+  .reel-product-chip {
+    font-size: 0.64rem;
+    padding: 4px 8px;
+  }
+
+  /* Craft & Testimonials */
+  .craft-banner {
+    padding: 22px 18px;
+    gap: 24px;
+  }
+
+  .craft-features {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .testimonial-card {
+    padding: 18px;
+    border-radius: var(--radius-md);
+  }
+
+  .testimonial-quote {
+    font-size: 1.05rem;
+    margin-bottom: 16px;
+  }
+
+  /* Product Detail Page */
+  .pdp-info-card {
+    padding: 20px 18px;
+  }
+
   .pdp-trust-row,
   .pdp-specs-grid {
     grid-template-columns: 1fr;
   }
+
   .pdp-actions-row {
     flex-wrap: wrap;
   }
-  .category-circle-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px 16px;
-  }
-  .category-circle-frame {
-    width: 148px;
-    height: 148px;
-  }
+
+  /* Modals & Footer */
   .modal-card {
     grid-template-columns: 1fr;
     max-height: 90vh;
     overflow-y: auto;
   }
-  .value-strip-grid,
-  .footer-grid,
-  .craft-features {
-    grid-template-columns: 1fr;
+
+  .site-footer {
+    padding: 40px 0 24px;
+    margin-top: 24px;
   }
-  .craft-banner {
-    padding: 28px;
+
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 16px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .toast-banner {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    justify-content: center;
   }
 }
