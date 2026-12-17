@@ -666,30 +666,32 @@ export function StorefrontClient({
               <h2 className="section-title">Shop by Category</h2>
             </div>
 
-            <div className="category-circle-grid" data-scroll-glide>
-              {categoryShowcase.map((cat) => (
-                <button
-                  key={cat.label}
-                  type="button"
-                  className={`category-circle-card ${
-                    selectedCategory === cat.category ? 'active' : ''
-                  }`}
-                  onClick={() => handleCategorySelect(cat.category)}
-                >
-                  <div className="category-circle-frame">
-                    <div className="category-circle-inner">
-                      <Image
-                        src={cat.image}
-                        alt={cat.label}
-                        fill
-                        sizes="196px"
-                        style={{ objectFit: 'cover' }}
-                      />
+            <div data-scroll-glide>
+              <div className="category-circle-grid">
+                {categoryShowcase.map((cat) => (
+                  <button
+                    key={cat.label}
+                    type="button"
+                    className={`category-circle-card ${
+                      selectedCategory === cat.category ? 'active' : ''
+                    }`}
+                    onClick={() => handleCategorySelect(cat.category)}
+                  >
+                    <div className="category-circle-frame">
+                      <div className="category-circle-inner">
+                        <Image
+                          src={cat.image}
+                          alt={cat.label}
+                          fill
+                          sizes="196px"
+                          style={{ objectFit: 'cover' }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <span className="category-circle-label">{cat.label}</span>
-                </button>
-              ))}
+                    <span className="category-circle-label">{cat.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -707,8 +709,10 @@ export function StorefrontClient({
                 <h2 className="section-title">Best Sellers</h2>
               </div>
             </div>
-            <div className="product-grid" data-scroll-glide>
-              {bestSellers.map((product) => renderProductCard(product))}
+            <div data-scroll-glide>
+              <div className="product-grid">
+                {bestSellers.map((product) => renderProductCard(product))}
+              </div>
             </div>
           </div>
         </section>
@@ -726,8 +730,10 @@ export function StorefrontClient({
                 <h2 className="section-title">New Arrivals</h2>
               </div>
             </div>
-            <div className="product-grid" data-scroll-glide>
-              {newArrivals.map((product) => renderProductCard(product))}
+            <div data-scroll-glide>
+              <div className="product-grid">
+                {newArrivals.map((product) => renderProductCard(product))}
+              </div>
             </div>
           </div>
         </section>
@@ -745,8 +751,10 @@ export function StorefrontClient({
                 <h2 className="section-title">Exclusive Picks</h2>
               </div>
             </div>
-            <div className="product-grid" data-scroll-glide>
-              {exclusivePicks.map((product) => renderProductCard(product))}
+            <div data-scroll-glide>
+              <div className="product-grid">
+                {exclusivePicks.map((product) => renderProductCard(product))}
+              </div>
             </div>
           </div>
         </section>
