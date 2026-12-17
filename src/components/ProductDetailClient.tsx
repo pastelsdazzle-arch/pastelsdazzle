@@ -119,7 +119,7 @@ export function ProductDetailClient({
 
         {/* Product Detail Grid */}
         <div className="pdp-grid">
-          {/* Left: Studio Photography */}
+          {/* Left: Studio Photography + Color Options */}
           <div className="pdp-gallery">
             <div className="pdp-main-image">
               {product.badge && (
@@ -135,20 +135,42 @@ export function ProductDetailClient({
               />
             </div>
 
-            <div className="pdp-trust-row">
-              <div className="pdp-trust-pill">
-                <Truck size={16} /> Free Express Delivery
+            {/* Colorway Selector directly below the product image */}
+            <div
+              style={{
+                marginTop: 18,
+                padding: '16px 18px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-cream-surface)',
+                border: '1px solid var(--color-border-warm)',
+              }}
+            >
+              <div className="pdp-label">
+                Colorway: <strong>{selectedVariant?.colorName}</strong>
               </div>
-              <div className="pdp-trust-pill">
-                <ShieldCheck size={16} /> 2-Year Atelier Warranty
-              </div>
-              <div className="pdp-trust-pill">
-                <Sparkles size={16} /> Cotton Dust Bag Included
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {product.variants.map((variant) => {
+                  const active = variant.id === selectedVariant?.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      onClick={() => setSelectedVariantId(variant.id)}
+                      className={`pdp-variant-btn ${active ? 'active' : ''}`}
+                    >
+                      <span
+                        className="swatch-dot"
+                        style={{ backgroundColor: variant.colorHex }}
+                      />
+                      <span>{variant.colorName}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* Right: Pricing, Variants, Specs & Care */}
+          {/* Right: Pricing, Add to Bag, Details & Delivery */}
           <div className="pdp-info-card">
             <div className="product-category" style={{ marginBottom: 8 }}>
               {product.categoryName} &nbsp;•&nbsp; SKU {selectedVariant?.sku}
@@ -181,32 +203,6 @@ export function ProductDetailClient({
             </div>
 
             <p className="pdp-description">{product.description}</p>
-
-            {/* Colorway Selector */}
-            <div style={{ marginBottom: 22 }}>
-              <div className="pdp-label">
-                Colorway: <strong>{selectedVariant?.colorName}</strong>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                {product.variants.map((variant) => {
-                  const active = variant.id === selectedVariant?.id;
-                  return (
-                    <button
-                      key={variant.id}
-                      type="button"
-                      onClick={() => setSelectedVariantId(variant.id)}
-                      className={`pdp-variant-btn ${active ? 'active' : ''}`}
-                    >
-                      <span
-                        className="swatch-dot"
-                        style={{ backgroundColor: variant.colorHex }}
-                      />
-                      <span>{variant.colorName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
 
             {/* Quantity + Add to Bag */}
             <div className="pdp-actions-row">
@@ -302,6 +298,19 @@ export function ProductDetailClient({
                   </li>
                 ))}
               </ul>
+            </div>
+
+            {/* Free Express Delivery & Guarantees moved to the end */}
+            <div className="pdp-trust-row" style={{ marginTop: 22 }}>
+              <div className="pdp-trust-pill">
+                <Truck size={16} /> Free Express Delivery
+              </div>
+              <div className="pdp-trust-pill">
+                <ShieldCheck size={16} /> 2-Year Atelier Warranty
+              </div>
+              <div className="pdp-trust-pill">
+                <Sparkles size={16} /> Cotton Dust Bag Included
+              </div>
             </div>
           </div>
         </div>
