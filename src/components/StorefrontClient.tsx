@@ -148,12 +148,12 @@ export function StorefrontClient({
       const vh = window.innerHeight || 800;
       glideEls.forEach((el) => {
         const rect = el.getBoundingClientRect();
-        // Progress 0 when top is near bottom of viewport, 1 when top reaches 42% up from bottom
-        const raw = (vh * 0.92 - rect.top) / (vh * 0.5);
+        // Progress 0 when top is near bottom of viewport, 1 after scrolling 28% of viewport
+        const raw = (vh * 0.94 - rect.top) / (vh * 0.28);
         const p = Math.min(1, Math.max(0, raw));
         const tx = (1 - p) * 100;
         el.style.transform = `translate3d(${tx.toFixed(2)}%, 0, 0)`;
-        el.style.opacity = p <= 0.02 ? '0' : String(Math.min(1, p * 1.25));
+        el.style.opacity = p <= 0.02 ? '0' : String(Math.min(1, p * 1.4));
       });
     };
 
@@ -307,7 +307,7 @@ export function StorefrontClient({
 
   const handleCategorySelect = (category: BagCategorySlug) => {
     setSelectedCategory(category);
-    const el = document.getElementById('collection');
+    const el = document.getElementById('best-sellers');
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -659,13 +659,11 @@ export function StorefrontClient({
               <h2 className="section-title">Shop by Category</h2>
             </div>
 
-            <div className="category-circle-grid">
-              {categoryShowcase.map((cat, idx) => (
+            <div className="category-circle-grid" data-scroll-glide>
+              {categoryShowcase.map((cat) => (
                 <button
                   key={cat.label}
                   type="button"
-                  data-reveal="right"
-                  style={{ '--reveal-delay': `${idx * 65}ms` } as React.CSSProperties}
                   className={`category-circle-card ${
                     selectedCategory === cat.category ? 'active' : ''
                   }`}
