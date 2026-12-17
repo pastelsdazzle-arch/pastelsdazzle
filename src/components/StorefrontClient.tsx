@@ -673,13 +673,6 @@ export function StorefrontClient({
                 <div className="section-kicker">Client Favorites</div>
                 <h2 className="section-title">Best Sellers</h2>
               </div>
-              <a
-                href="#collection"
-                className="btn-secondary"
-                onClick={() => setSortBy('rating')}
-              >
-                View All Favorites <ArrowRight size={15} />
-              </a>
             </div>
             <div className="product-grid">
               {bestSellers.map((product) => renderProductCard(product))}
@@ -691,7 +684,7 @@ export function StorefrontClient({
         <section
           id="new-arrivals"
           className="section-pad"
-          style={{ paddingTop: 32, paddingBottom: 32 }}
+          style={{ paddingTop: 32, paddingBottom: 48 }}
         >
           <div className="container">
             <div className="section-header">
@@ -699,107 +692,10 @@ export function StorefrontClient({
                 <div className="section-kicker">Just Landed</div>
                 <h2 className="section-title">New Arrivals</h2>
               </div>
-              <a
-                href="#collection"
-                className="btn-secondary"
-                onClick={() => setSelectedCategory('all')}
-              >
-                Explore Latest Drop <ArrowRight size={15} />
-              </a>
             </div>
             <div className="product-grid">
               {newArrivals.map((product) => renderProductCard(product))}
             </div>
-          </div>
-        </section>
-
-        {/* Full Filterable Product Catalog */}
-        <section id="collection" className="section-pad">
-          <div className="container">
-            <div className="section-header">
-              <div>
-                <div className="section-kicker">Curated Silhouettes</div>
-                <h2 className="section-title">The Carryall Collection</h2>
-              </div>
-              <div
-                style={{
-                  fontSize: '0.88rem',
-                  color: 'var(--color-ink-cocoa)',
-                }}
-              >
-                Showing <strong>{filteredProducts.length}</strong> of{' '}
-                {initialProducts.length} pieces
-              </div>
-            </div>
-
-            {/* Category Pills & Sort */}
-            <div className="filter-bar">
-              <div
-                className="category-pills"
-                role="tablist"
-                aria-label="Bag Categories"
-              >
-                {categories.map((cat) => (
-                  <button
-                    key={cat.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedCategory === cat.slug}
-                    className={`pill-btn ${
-                      selectedCategory === cat.slug ? 'active' : ''
-                    }`}
-                    onClick={() => setSelectedCategory(cat.slug)}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-
-              <select
-                className="sort-select"
-                aria-label="Sort products"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-              >
-                <option value="featured">Sort: Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="rating">Highest Rated</option>
-              </select>
-            </div>
-
-            {filteredProducts.length === 0 ? (
-              <div
-                style={{
-                  background: 'var(--color-cream-surface)',
-                  border: '1px solid var(--color-border-warm)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '48px 24px',
-                  textAlign: 'center',
-                }}
-              >
-                <p
-                  className="font-serif"
-                  style={{ fontSize: '1.5rem', marginBottom: 8 }}
-                >
-                  No silhouettes matched your search.
-                </p>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCategory('all');
-                  }}
-                >
-                  Reset Filters
-                </button>
-              </div>
-            ) : (
-              <div className="product-grid">
-                {filteredProducts.map((product) => renderProductCard(product))}
-              </div>
-            )}
           </div>
         </section>
 
