@@ -1488,27 +1488,28 @@ img {
   gap: 10px;
 }
 
-/* Scroll-Triggered Animations (Shopify Impulse-style Right-to-Left Glide & Lock) */
+/* Scroll-Triggered Animations (Plain at first glance -> slow graceful entrance -> fixed) */
 [data-reveal] {
   opacity: 0;
   will-change: transform, opacity;
   transition:
-    opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.44s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
 [data-reveal='up'] {
-  transform: translate3d(0, 20px, 0);
+  transform: translate3d(0, 24px, 0);
 }
 
 [data-reveal='right'] {
-  transform: translate3d(44px, 0, 0) scale(1.025);
+  transform: translate3d(56px, 0, 0);
+  transition-delay: calc(350ms + var(--reveal-delay, 0ms));
 }
 
 [data-reveal].is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

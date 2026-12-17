@@ -285,7 +285,7 @@ export function StorefrontClient({
         key={product.id}
         className="product-card"
         data-reveal="right"
-        style={{ '--reveal-delay': `${idx * 40}ms` } as React.CSSProperties}
+        style={{ '--reveal-delay': `${idx * 120}ms` } as React.CSSProperties}
       >
         <div className="product-media">
           {product.badge && (
