@@ -123,7 +123,9 @@ export function StorefrontClient({
   }, []);
 
   useEffect(() => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    const els = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-reveal], [data-scroll-glide]')
+    );
     if (els.length === 0) return;
 
     const observer = new IntersectionObserver(
@@ -135,54 +137,11 @@ export function StorefrontClient({
           }
         });
       },
-      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' }
     );
 
     els.forEach((el) => observer.observe(el));
-
-    const glideEls = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-scroll-glide]')
-    );
-
-    const updateGlide = () => {
-      const vh = window.innerHeight || 800;
-      glideEls.forEach((el) => {
-        if (el.dataset.glideDone === 'true') return;
-        const rect = el.getBoundingClientRect();
-        const raw = (vh * 0.94 - rect.top) / (vh * 0.28);
-        const p = Math.min(1, Math.max(0, raw));
-        if (p >= 1) {
-          el.dataset.glideDone = 'true';
-          el.style.transform = 'translate3d(0, 0, 0)';
-          el.style.opacity = '1';
-          el.style.willChange = 'auto';
-          return;
-        }
-        const tx = (1 - p) * 100;
-        el.style.transform = `translate3d(${tx.toFixed(2)}%, 0, 0)`;
-        el.style.opacity = p <= 0.02 ? '0' : String(Math.min(1, p * 1.4));
-      });
-    };
-
-    let rafId = 0;
-    const onScroll = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        updateGlide();
-      });
-    };
-
-    updateGlide();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
+    return () => observer.disconnect();
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
@@ -823,7 +782,7 @@ export function StorefrontClient({
         {/* Bag Reels Section */}
         <section id="reels" className="section-pad" style={{ paddingTop: 12 }}>
           <div className="container">
-            <div className="section-header" data-reveal="up">
+            <div className="section-header">
               <div>
                 <div className="section-kicker">In Motion</div>
                 <h2 className="section-title">Bag Reels &amp; Styling</h2>
@@ -839,13 +798,11 @@ export function StorefrontClient({
             </div>
 
             <div className="reels-grid">
-              {bagReels.map((reel, idx) => (
+              {bagReels.map((reel) => (
                 <button
                   key={reel.id}
                   type="button"
                   className="reel-card"
-                  data-reveal="right"
-                  style={{ '--reveal-delay': `${idx * 90}ms` } as React.CSSProperties}
                   onClick={() => setActiveReel(reel)}
                 >
                   <Image
@@ -887,7 +844,7 @@ export function StorefrontClient({
           style={{ paddingTop: 12 }}
         >
           <div className="container">
-            <div className="section-header" data-reveal="up">
+            <div className="section-header">
               <div>
                 <div className="section-kicker">Loved Worldwide</div>
                 <h2 className="section-title">Client Testimonials</h2>
@@ -903,13 +860,8 @@ export function StorefrontClient({
             </div>
 
             <div className="testimonials-grid">
-              {CLIENT_TESTIMONIALS.map((item, idx) => (
-                <article
-                  key={item.id}
-                  className="testimonial-card"
-                  data-reveal="right"
-                  style={{ '--reveal-delay': `${idx * 100}ms` } as React.CSSProperties}
-                >
+              {CLIENT_TESTIMONIALS.map((item) => (
+                <article key={item.id} className="testimonial-card">
                   <div>
                     <div className="testimonial-image-wrap">
                       <Image
