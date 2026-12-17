@@ -748,6 +748,45 @@ export function StorefrontClient({
         </section>
 
 
+        {/* Know Our Brand Section */}
+        <section
+          id="know-our-brand"
+          className="section-pad"
+          style={{ paddingTop: 12, paddingBottom: 48 }}
+        >
+          <div className="container">
+            <div className="brand-story-card" data-reveal="up">
+              <span className="category-sparkle" aria-hidden="true">
+                ✦
+              </span>
+              <div className="section-kicker" style={{ marginBottom: 8 }}>
+                Our Story
+              </div>
+              <h2 className="section-title">Know Our Brand</h2>
+
+              <div className="brand-story-copy">
+                <p>
+                  At Pastels And Dazzle, we bring you an exclusive collection of
+                  luxury handcrafted festive and wedding Bags, beautifully
+                  blending timeless craftsmanship with the latest fashion trends.
+                  Designed to add elegance, charm, and glamour to every
+                  celebration, our Bags make the perfect statement for every
+                  occasion.
+                </p>
+                <p>
+                  Whether it&apos;s gifting your loved ones, choosing elegant
+                  wedding giveaways, or finding the perfect Bag to complete your
+                  party look, Pastels And Dazzle has it all under one roof.
+                </p>
+                <p className="brand-story-closing">
+                  Handcrafted with love, inspired by fashion, and designed to
+                  make every celebration dazzle.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Bag Reels Section */}
         <section id="reels" className="section-pad" style={{ paddingTop: 12 }}>
           <div className="container">
