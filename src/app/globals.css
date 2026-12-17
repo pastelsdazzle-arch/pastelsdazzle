@@ -1266,12 +1266,12 @@ img {
 }
 
 .category-showcase-header .section-title {
-  font-family: var(--font-sans), sans-serif;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0.01em;
-  font-size: clamp(1.9rem, 3vw, 2.5rem);
-  color: var(--color-ink-cocoa);
+  font-family: var(--font-century-gothic);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  color: var(--color-ink-espresso);
 }
 
 .category-sparkle {
