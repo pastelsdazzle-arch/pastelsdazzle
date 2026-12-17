@@ -14,6 +14,7 @@ import {
   Sparkles,
   Star,
   Truck,
+  User,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
 import { formatPrice, getDiscountPercent } from '@/lib/services/catalogService';
@@ -28,8 +29,16 @@ export function ProductDetailClient({
   product,
   relatedProducts,
 }: ProductDetailClientProps) {
-  const { wishlist, totalBagCount, addToCart, toggleWishlist, openCart, showToast } =
-    useCart();
+  const {
+    wishlist,
+    totalBagCount,
+    user,
+    addToCart,
+    toggleWishlist,
+    openCart,
+    openSignIn,
+    showToast,
+  } = useCart();
 
   const [selectedVariantId, setSelectedVariantId] = useState(
     product.variants[0]?.id ?? ''
@@ -69,12 +78,21 @@ export function ProductDetailClient({
             <Link href="/#new-arrivals" className="nav-link">
               New Arrivals
             </Link>
-            <Link href="/#collection" className="nav-link">
-              All Bags
+            <Link href="/#reels" className="nav-link">
+              Reels
             </Link>
           </nav>
 
           <div className="header-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={user ? `Account (${user.name})` : 'Sign In'}
+              onClick={openSignIn}
+            >
+              <User size={18} />
+              {user && <span className="cart-badge">✓</span>}
+            </button>
             <button
               type="button"
               className="icon-btn"

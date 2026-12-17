@@ -2,18 +2,36 @@
 
 import Image from 'next/image';
 import { createContext, useContext, useMemo, useState } from 'react';
-import { Check, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  LogOut,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import { BAG_FIXTURES } from '@/lib/fixtures/bags';
 import { formatPrice } from '@/lib/services/catalogService';
 import type { CartItem, Product, ProductVariant } from '@/lib/types/catalog';
+
+interface UserAccount {
+  name: string;
+  email: string;
+}
 
 interface CartContextValue {
   cart: CartItem[];
   wishlist: string[];
   totalBagCount: number;
+  user: UserAccount | null;
   addToCart: (product: Product, variant?: ProductVariant, quantity?: number) => void;
   toggleWishlist: (productId: string, name: string) => void;
   openCart: () => void;
+  openSignIn: () => void;
+  signOut: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -32,6 +50,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     'prod_paloma_baguette',
   ]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [user, setUser] = useState<UserAccount | null>(null);
+  const [authName, setAuthName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
   const [checkoutDone, setCheckoutDone] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -116,15 +139,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     freeShippingThreshold - subtotalCents
   );
 
+  const signOut = () => {
+    setUser(null);
+    setAuthOpen(false);
+    showToast('Signed out of your Pastels Dazzle account');
+  };
+
   return (
     <CartContext.Provider
       value={{
         cart,
         wishlist,
         totalBagCount,
+        user,
         addToCart,
         toggleWishlist,
         openCart: () => setCartOpen(true),
+        openSignIn: () => setAuthOpen(true),
+        signOut,
         showToast,
       }}
     >
@@ -409,6 +441,209 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </aside>
+        </div>
+      )}
+
+      {/* Sign In & Account Management Modal */}
+      {authOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Account Sign In"
+          onClick={() => setAuthOpen(false)}
+        >
+          <div
+            className="modal-card"
+            style={{
+              maxWidth: 440,
+              gridTemplateColumns: '1fr',
+              padding: '28px 26px',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close sign in"
+              onClick={() => setAuthOpen(false)}
+              style={{
+                position: 'absolute',
+                top: 14,
+                right: 14,
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: 'var(--color-peach-soft)',
+                border: '1px solid var(--color-border-warm)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <X size={17} />
+            </button>
+
+            {user ? (
+              <div>
+                <div
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: '50%',
+                    background: 'var(--color-peach-primary)',
+                    border: '1px solid var(--color-border-warm)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--color-accent-terracotta)',
+                    marginBottom: 14,
+                  }}
+                >
+                  <User size={22} />
+                </div>
+                <div className="section-kicker" style={{ marginBottom: 4 }}>
+                  Signed In
+                </div>
+                <h3 className="font-serif" style={{ fontSize: '1.7rem', marginBottom: 4 }}>
+                  {user.name}
+                </h3>
+                <p
+                  style={{
+                    fontSize: '0.86rem',
+                    color: 'var(--color-ink-cocoa)',
+                    marginBottom: 20,
+                  }}
+                >
+                  {user.email}
+                </p>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: 10,
+                    marginBottom: 20,
+                  }}
+                >
+                  <div className="craft-box" style={{ padding: 14 }}>
+                    <div className="pdp-spec-label">Saved Wishlist</div>
+                    <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                      {wishlist.length} bags
+                    </div>
+                  </div>
+                  <div className="craft-box" style={{ padding: 14 }}>
+                    <div className="pdp-spec-label">Shopping Bag</div>
+                    <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                      {totalBagCount} items
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setAuthOpen(false);
+                      setCartOpen(true);
+                    }}
+                  >
+                    Manage Bag &amp; Checkout
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={signOut}
+                  >
+                    <LogOut size={15} /> Sign Out
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!authEmail.trim()) return;
+                  const displayName =
+                    authName.trim() || authEmail.split('@')[0];
+                  setUser({ name: displayName, email: authEmail.trim() });
+                  setAuthPassword('');
+                  setAuthOpen(false);
+                  showToast(`Welcome, ${displayName}`);
+                }}
+              >
+                <div className="section-kicker" style={{ marginBottom: 4 }}>
+                  Client Account
+                </div>
+                <h3
+                  className="font-serif"
+                  style={{ fontSize: '1.8rem', marginBottom: 6 }}
+                >
+                  Sign In to Pastels Dazzle
+                </h3>
+                <p
+                  style={{
+                    fontSize: '0.86rem',
+                    color: 'var(--color-ink-cocoa)',
+                    marginBottom: 20,
+                  }}
+                >
+                  Manage your saved silhouettes, orders, and shopping bag.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--color-border-warm)',
+                      background: '#ffffff',
+                      fontSize: '0.9rem',
+                    }}
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email Address"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--color-border-warm)',
+                      background: '#ffffff',
+                      fontSize: '0.9rem',
+                    }}
+                  />
+                  <input
+                    type="password"
+                    required
+                    placeholder="Password"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--color-border-warm)',
+                      background: '#ffffff',
+                      fontSize: '0.9rem',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ marginTop: 6, width: '100%' }}
+                  >
+                    Sign In
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       )}
 

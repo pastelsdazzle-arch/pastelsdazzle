@@ -10,12 +10,12 @@ import {
   Heart,
   Menu,
   Play,
-  Search,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
   Truck,
+  User,
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
@@ -102,10 +102,17 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
 
 export function StorefrontClient({
   initialProducts,
-  categories,
 }: StorefrontClientProps) {
-  const { wishlist, totalBagCount, addToCart, toggleWishlist, openCart, showToast } =
-    useCart();
+  const {
+    wishlist,
+    totalBagCount,
+    user,
+    addToCart,
+    toggleWishlist,
+    openCart,
+    openSignIn,
+    showToast,
+  } = useCart();
 
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<BagCategorySlug>('all');
@@ -116,33 +123,8 @@ export function StorefrontClient({
     }, 4500);
     return () => clearInterval(timer);
   }, []);
-  const [sortBy, setSortBy] = useState<SortOption>('featured');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
-
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = initialProducts.filter((item) => {
-      const catMatch =
-        selectedCategory === 'all' || item.categorySlug === selectedCategory;
-      const queryMatch =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q) ||
-        item.material.toLowerCase().includes(q) ||
-        item.categoryName.toLowerCase().includes(q);
-      return catMatch && queryMatch;
-    });
-
-    return [...list].sort((a, b) => {
-      if (sortBy === 'price-asc') return a.priceCents - b.priceCents;
-      if (sortBy === 'price-desc') return b.priceCents - a.priceCents;
-      if (sortBy === 'rating') return b.rating - a.rating;
-      return Number(b.featured) - Number(a.featured);
-    });
-  }, [initialProducts, selectedCategory, searchQuery, sortBy]);
 
   const bagReels: BagReel[] = [
     {
@@ -398,10 +380,11 @@ export function StorefrontClient({
             <button
               type="button"
               className="icon-btn"
-              aria-label="Toggle Search"
-              onClick={() => setSearchOpen((prev) => !prev)}
+              aria-label={user ? `Account (${user.name})` : 'Sign In'}
+              onClick={openSignIn}
             >
-              <Search size={18} />
+              <User size={18} />
+              {user && <span className="cart-badge">✓</span>}
             </button>
             <button
               type="button"
@@ -437,30 +420,6 @@ export function StorefrontClient({
             </button>
           </div>
         </div>
-
-        {searchOpen && (
-          <div className="search-bar-wrap">
-            <div className="search-input-box">
-              <Search size={17} color="#6B5650" />
-              <input
-                type="text"
-                placeholder="Search totes, pleated clutches, Italian calfskin..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                autoFocus
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                >
-                  <X size={16} color="#6B5650" />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Mobile Hamburger Slide-Over Menu */}

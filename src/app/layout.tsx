@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Fraunces, Montserrat, Questrial } from 'next/font/google';
+import { Fraunces, Jost, Montserrat } from 'next/font/google';
 import { CartProvider } from '@/components/CartProvider';
 import './globals.css';
 
@@ -12,13 +12,14 @@ const fraunces = Fraunces({
 
 const montserrat = Montserrat({
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
   display: 'swap',
 });
 
-const questrial = Questrial({
+const jost = Jost({
   subsets: ['latin'],
-  weight: '400',
+  weight: ['300', '400', '500'],
   variable: '--font-gothic',
   display: 'swap',
 });
@@ -37,7 +38,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${montserrat.variable} ${questrial.variable}`}
+      className={`${fraunces.variable} ${montserrat.variable} ${jost.variable}`}
     >
       <body>
         <CartProvider>{children}</CartProvider>

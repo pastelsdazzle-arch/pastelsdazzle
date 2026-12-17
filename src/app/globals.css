@@ -1266,6 +1266,13 @@ img {
   font-family: var(--font-century-gothic);
 }
 
+.category-showcase-header .section-title {
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+}
+
 .category-sparkle {
   color: var(--color-gold-ring);
   font-size: 1.05rem;
