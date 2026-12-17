@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  Menu,
   Play,
   Search,
   ShieldCheck,
@@ -118,6 +119,7 @@ export function StorefrontClient({
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
 
   const filteredProducts = useMemo(() => {
@@ -425,6 +427,14 @@ export function StorefrontClient({
                 <span className="cart-badge">{totalBagCount}</span>
               )}
             </button>
+            <button
+              type="button"
+              className="icon-btn mobile-menu-btn"
+              aria-label="Open Menu"
+              onClick={() => setMobileMenuOpen(true)}
+            >
+              <Menu size={18} />
+            </button>
           </div>
         </div>
 
@@ -451,28 +461,75 @@ export function StorefrontClient({
             </div>
           </div>
         )}
-
-        <nav className="mobile-nav-strip" aria-label="Mobile Quick Navigation">
-          <a href="#categories" className="mobile-nav-pill">
-            Categories
-          </a>
-          <a href="#best-sellers" className="mobile-nav-pill">
-            Best Sellers
-          </a>
-          <a href="#new-arrivals" className="mobile-nav-pill">
-            New Arrivals
-          </a>
-          <a href="#reels" className="mobile-nav-pill">
-            Reels
-          </a>
-          <a href="#testimonials" className="mobile-nav-pill">
-            Reviews
-          </a>
-          <a href="#collection" className="mobile-nav-pill">
-            All Bags
-          </a>
-        </nav>
       </header>
+
+      {/* Mobile Hamburger Slide-Over Menu */}
+      {mobileMenuOpen && (
+        <div
+          className="backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            className="drawer-panel"
+            style={{ maxWidth: 320 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: '18px 22px',
+                borderBottom: '1px solid var(--color-border-warm)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div className="brand-wordmark" style={{ fontSize: '1.45rem' }}>
+                Pastels <span>Dazzle</span>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Close Menu"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <nav
+              style={{
+                padding: '20px 22px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              {[
+                { label: 'Shop by Category', href: '#categories' },
+                { label: 'Best Sellers', href: '#best-sellers' },
+                { label: 'New Arrivals', href: '#new-arrivals' },
+                { label: 'The Carryall Collection', href: '#collection' },
+                { label: 'Material Integrity', href: '#atelier' },
+                { label: 'Bag Reels & Styling', href: '#reels' },
+                { label: 'Client Testimonials', href: '#testimonials' },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="mobile-menu-link"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight size={15} />
+                </a>
+              ))}
+            </nav>
+          </aside>
+        </div>
+      )}
 
       {/* Pure Image-Only Rotating Homepage Banner */}
       <main id="top">
