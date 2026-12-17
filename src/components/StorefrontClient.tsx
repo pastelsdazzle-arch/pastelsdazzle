@@ -135,7 +135,7 @@ export function StorefrontClient({
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
     );
 
     els.forEach((el) => observer.observe(el));
@@ -272,7 +272,7 @@ export function StorefrontClient({
         key={product.id}
         className="product-card"
         data-reveal="right"
-        style={{ '--reveal-delay': `${idx * 85}ms` } as React.CSSProperties}
+        style={{ '--reveal-delay': `${idx * 40}ms` } as React.CSSProperties}
       >
         <div className="product-media">
           {product.badge && (
