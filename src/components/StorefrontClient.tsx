@@ -147,10 +147,17 @@ export function StorefrontClient({
     const updateGlide = () => {
       const vh = window.innerHeight || 800;
       glideEls.forEach((el) => {
+        if (el.dataset.glideDone === 'true') return;
         const rect = el.getBoundingClientRect();
-        // Progress 0 when top is near bottom of viewport, 1 after scrolling 28% of viewport
         const raw = (vh * 0.94 - rect.top) / (vh * 0.28);
         const p = Math.min(1, Math.max(0, raw));
+        if (p >= 1) {
+          el.dataset.glideDone = 'true';
+          el.style.transform = 'translate3d(0, 0, 0)';
+          el.style.opacity = '1';
+          el.style.willChange = 'auto';
+          return;
+        }
         const tx = (1 - p) * 100;
         el.style.transform = `translate3d(${tx.toFixed(2)}%, 0, 0)`;
         el.style.opacity = p <= 0.02 ? '0' : String(Math.min(1, p * 1.4));
