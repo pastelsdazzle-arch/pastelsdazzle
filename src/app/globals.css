@@ -520,10 +520,11 @@ img {
 }
 
 .section-title {
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: clamp(2rem, 3.2vw, 2.75rem);
-  font-weight: 500;
-  line-height: 1.1;
+  font-family: var(--font-century-gothic);
+  font-size: clamp(1.75rem, 2.9vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
   color: var(--color-ink-espresso);
 }
 
@@ -713,9 +714,11 @@ img {
 }
 
 .product-name {
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 1.28rem;
-  font-weight: 600;
+  font-family: var(--font-century-gothic);
+  font-size: 1.08rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0.01em;
   color: var(--color-ink-espresso);
   margin-bottom: 6px;
   text-align: left;
@@ -1267,10 +1270,10 @@ img {
 
 .category-showcase-header .section-title {
   font-family: var(--font-century-gothic);
-  font-weight: 700;
+  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  letter-spacing: 0.18em;
+  font-size: clamp(1.45rem, 2.5vw, 2.1rem);
   color: var(--color-ink-espresso);
 }
 
