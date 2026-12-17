@@ -256,6 +256,19 @@ export function StorefrontClient({
     [initialProducts]
   );
 
+  const exclusivePicks = useMemo(
+    () =>
+      initialProducts.filter((p) =>
+        [
+          'prod_celeste_carryall',
+          'prod_paloma_baguette',
+          'prod_verona_satchel',
+          'prod_sienna_weekender',
+        ].includes(p.id)
+      ),
+    [initialProducts]
+  );
+
   const handleCategorySelect = (category: BagCategorySlug) => {
     setSelectedCategory(category);
     const el = document.getElementById('collection');
@@ -668,7 +681,7 @@ export function StorefrontClient({
         <section
           id="new-arrivals"
           className="section-pad"
-          style={{ paddingTop: 32, paddingBottom: 48 }}
+          style={{ paddingTop: 32, paddingBottom: 32 }}
         >
           <div className="container">
             <div className="section-header" data-reveal="up">
@@ -679,6 +692,27 @@ export function StorefrontClient({
             </div>
             <div className="product-grid">
               {newArrivals.map((product, idx) => renderProductCard(product, idx))}
+            </div>
+          </div>
+        </section>
+
+        {/* Exclusive Picks Section */}
+        <section
+          id="exclusive-picks"
+          className="section-pad"
+          style={{ paddingTop: 32, paddingBottom: 48 }}
+        >
+          <div className="container">
+            <div className="section-header" data-reveal="up">
+              <div>
+                <div className="section-kicker">Limited Atelier Edit</div>
+                <h2 className="section-title">Exclusive Picks</h2>
+              </div>
+            </div>
+            <div className="product-grid">
+              {exclusivePicks.map((product, idx) =>
+                renderProductCard(product, idx)
+              )}
             </div>
           </div>
         </section>

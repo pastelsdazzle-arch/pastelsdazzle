@@ -1737,12 +1737,12 @@ img {
     width: 100%;
   }
 
-  /* Horizontal swipeable Product Grids (Best Sellers, New Arrivals, Collection) */
+  /* Horizontal swipeable Product Grids (2.5 cards visible on mobile) */
   .product-grid {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 14px;
+    gap: 10px;
     padding-bottom: 8px;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
@@ -1754,24 +1754,24 @@ img {
   }
 
   .product-card {
-    flex: 0 0 66vw;
-    max-width: 245px;
+    flex: 0 0 38vw;
+    max-width: 175px;
     scroll-snap-align: start;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
   }
 
   .product-badge {
-    top: 8px;
-    left: 8px;
-    padding: 3px 8px;
-    font-size: 0.62rem;
+    top: 6px;
+    left: 6px;
+    padding: 2px 7px;
+    font-size: 0.58rem;
   }
 
   .wishlist-btn {
-    top: 8px;
-    right: 8px;
-    width: 30px;
-    height: 30px;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
   }
 
   .quick-add-overlay {
@@ -1779,16 +1779,16 @@ img {
   }
 
   .product-body {
-    padding: 12px;
+    padding: 9px;
   }
 
   .product-category {
-    font-size: 0.66rem;
-    letter-spacing: 0.06em;
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
   }
 
   .product-name {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
     line-height: 1.2;
     margin-bottom: 4px;
   }
@@ -1798,16 +1798,16 @@ img {
   }
 
   .product-price {
-    font-size: 0.92rem;
+    font-size: 0.84rem;
   }
 
   .card-compare-price {
-    font-size: 0.76rem;
+    font-size: 0.7rem;
   }
 
   .swatch-dot {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
   }
 
   /* Horizontal swipeable Reels Grid on mobile */
