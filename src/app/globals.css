@@ -1621,21 +1621,37 @@ img {
     margin-bottom: 22px;
   }
 
-  /* Circular categories */
+  /* Horizontal swipeable Circular Categories on mobile */
   .category-circle-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px 12px;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 16px;
+    padding-bottom: 6px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .category-circle-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-circle-card {
+    flex: 0 0 128px;
+    scroll-snap-align: start;
+    gap: 10px;
   }
 
   .category-circle-frame {
-    width: min(144px, 39vw);
-    height: min(144px, 39vw);
+    width: 122px;
+    height: 122px;
     padding: 4px;
   }
 
   .category-circle-label {
-    font-size: 0.72rem;
-    letter-spacing: 0.11em;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
   }
 
   /* Filter pills horizontal scroll */
@@ -1666,14 +1682,27 @@ img {
     width: 100%;
   }
 
-  /* 2-column boutique product grid on mobile */
+  /* Horizontal swipeable Product Grids (Best Sellers, New Arrivals, Collection) */
   .product-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 14px;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .product-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .product-card {
-    border-radius: var(--radius-sm);
+    flex: 0 0 66vw;
+    max-width: 245px;
+    scroll-snap-align: start;
+    border-radius: var(--radius-md);
   }
 
   .product-badge {
@@ -1686,8 +1715,8 @@ img {
   .wishlist-btn {
     top: 8px;
     right: 8px;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
 
   .quick-add-overlay {
@@ -1695,16 +1724,16 @@ img {
   }
 
   .product-body {
-    padding: 11px;
+    padding: 12px;
   }
 
   .product-category {
-    font-size: 0.64rem;
+    font-size: 0.66rem;
     letter-spacing: 0.06em;
   }
 
   .product-name {
-    font-size: 1rem;
+    font-size: 1.05rem;
     line-height: 1.2;
     margin-bottom: 4px;
   }
@@ -1714,11 +1743,11 @@ img {
   }
 
   .product-price {
-    font-size: 0.88rem;
+    font-size: 0.92rem;
   }
 
   .card-compare-price {
-    font-size: 0.74rem;
+    font-size: 0.76rem;
   }
 
   .swatch-dot {
@@ -1726,13 +1755,26 @@ img {
     height: 11px;
   }
 
-  /* 2-column reels grid on mobile */
+  /* Horizontal swipeable Reels Grid on mobile */
   .reels-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 14px;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .reels-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .reel-card {
+    flex: 0 0 62vw;
+    max-width: 230px;
+    scroll-snap-align: start;
     border-radius: var(--radius-md);
   }
 
@@ -1763,27 +1805,35 @@ img {
   }
 
   .reel-title {
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     margin-bottom: 6px;
   }
 
   .reel-product-chip {
-    font-size: 0.64rem;
+    font-size: 0.66rem;
     padding: 4px 8px;
   }
 
-  /* Craft & Testimonials */
-  .craft-banner {
-    padding: 22px 18px;
-    gap: 24px;
+  /* Horizontal swipeable Testimonials on mobile */
+  .testimonials-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 14px;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
 
-  .craft-features {
-    grid-template-columns: 1fr;
-    gap: 12px;
+  .testimonials-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .testimonial-card {
+    flex: 0 0 82vw;
+    max-width: 310px;
+    scroll-snap-align: start;
     padding: 18px;
     border-radius: var(--radius-md);
   }
