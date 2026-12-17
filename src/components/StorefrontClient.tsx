@@ -123,10 +123,14 @@ export function StorefrontClient({
   }, []);
 
   useEffect(() => {
-    const els = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-reveal], [data-scroll-glide]')
+    const revealEls = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-reveal]')
     );
-    if (els.length === 0) return;
+    const glideSections = Array.from(
+      document.querySelectorAll<HTMLElement>('section:has([data-scroll-glide])')
+    );
+    const targets = Array.from(new Set([...revealEls, ...glideSections]));
+    if (targets.length === 0) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -137,10 +141,10 @@ export function StorefrontClient({
           }
         });
       },
-      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' }
+      { threshold: 0.05, rootMargin: '0px 0px -10px 0px' }
     );
 
-    els.forEach((el) => observer.observe(el));
+    targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

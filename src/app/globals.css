@@ -1525,7 +1525,8 @@ section {
   will-change: transform, opacity;
 }
 
-[data-scroll-glide].is-visible {
+[data-scroll-glide].is-visible,
+section.is-visible [data-scroll-glide] {
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
