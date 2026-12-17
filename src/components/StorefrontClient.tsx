@@ -121,6 +121,26 @@ export function StorefrontClient({
     }, 4500);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (els.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
 
@@ -242,13 +262,18 @@ export function StorefrontClient({
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const renderProductCard = (product: Product) => {
+  const renderProductCard = (product: Product, idx = 0) => {
     const primaryImage = product.images[0];
     const isSaved = wishlist.includes(product.id);
     const productHref = `/products/${product.slug}`;
 
     return (
-      <article key={product.id} className="product-card">
+      <article
+        key={product.id}
+        className="product-card"
+        data-reveal="right"
+        style={{ '--reveal-delay': `${idx * 85}ms` } as React.CSSProperties}
+      >
         <div className="product-media">
           {product.badge && (
             <span className="product-badge">{product.badge}</span>
@@ -583,7 +608,7 @@ export function StorefrontClient({
         {/* Shop by Category (Circular Showcase) */}
         <section id="categories" className="shop-category-section">
           <div className="container">
-            <div className="category-showcase-header">
+            <div className="category-showcase-header" data-reveal="up">
               <span className="category-sparkle" aria-hidden="true">
                 ✦
               </span>
@@ -591,10 +616,12 @@ export function StorefrontClient({
             </div>
 
             <div className="category-circle-grid">
-              {categoryShowcase.map((cat) => (
+              {categoryShowcase.map((cat, idx) => (
                 <button
                   key={cat.label}
                   type="button"
+                  data-reveal="right"
+                  style={{ '--reveal-delay': `${idx * 65}ms` } as React.CSSProperties}
                   className={`category-circle-card ${
                     selectedCategory === cat.category ? 'active' : ''
                   }`}
@@ -625,14 +652,14 @@ export function StorefrontClient({
           style={{ paddingBottom: 32 }}
         >
           <div className="container">
-            <div className="section-header">
+            <div className="section-header" data-reveal="up">
               <div>
                 <div className="section-kicker">Client Favorites</div>
                 <h2 className="section-title">Best Sellers</h2>
               </div>
             </div>
             <div className="product-grid">
-              {bestSellers.map((product) => renderProductCard(product))}
+              {bestSellers.map((product, idx) => renderProductCard(product, idx))}
             </div>
           </div>
         </section>
@@ -644,14 +671,14 @@ export function StorefrontClient({
           style={{ paddingTop: 32, paddingBottom: 48 }}
         >
           <div className="container">
-            <div className="section-header">
+            <div className="section-header" data-reveal="up">
               <div>
                 <div className="section-kicker">Just Landed</div>
                 <h2 className="section-title">New Arrivals</h2>
               </div>
             </div>
             <div className="product-grid">
-              {newArrivals.map((product) => renderProductCard(product))}
+              {newArrivals.map((product, idx) => renderProductCard(product, idx))}
             </div>
           </div>
         </section>
@@ -659,7 +686,7 @@ export function StorefrontClient({
         {/* Atelier Craftsmanship Section */}
         <section id="atelier" className="section-pad" style={{ paddingTop: 12 }}>
           <div className="container">
-            <div className="craft-banner">
+            <div className="craft-banner" data-reveal="up">
               <div>
                 <div className="section-kicker">Material Integrity</div>
                 <h2 className="section-title" style={{ marginBottom: 16 }}>
@@ -720,7 +747,7 @@ export function StorefrontClient({
         {/* Bag Reels Section */}
         <section id="reels" className="section-pad" style={{ paddingTop: 12 }}>
           <div className="container">
-            <div className="section-header">
+            <div className="section-header" data-reveal="up">
               <div>
                 <div className="section-kicker">In Motion</div>
                 <h2 className="section-title">Bag Reels &amp; Styling</h2>
@@ -736,11 +763,13 @@ export function StorefrontClient({
             </div>
 
             <div className="reels-grid">
-              {bagReels.map((reel) => (
+              {bagReels.map((reel, idx) => (
                 <button
                   key={reel.id}
                   type="button"
                   className="reel-card"
+                  data-reveal="right"
+                  style={{ '--reveal-delay': `${idx * 90}ms` } as React.CSSProperties}
                   onClick={() => setActiveReel(reel)}
                 >
                   <Image
@@ -782,7 +811,7 @@ export function StorefrontClient({
           style={{ paddingTop: 12 }}
         >
           <div className="container">
-            <div className="section-header">
+            <div className="section-header" data-reveal="up">
               <div>
                 <div className="section-kicker">Loved Worldwide</div>
                 <h2 className="section-title">Client Testimonials</h2>
@@ -798,8 +827,13 @@ export function StorefrontClient({
             </div>
 
             <div className="testimonials-grid">
-              {CLIENT_TESTIMONIALS.map((item) => (
-                <article key={item.id} className="testimonial-card">
+              {CLIENT_TESTIMONIALS.map((item, idx) => (
+                <article
+                  key={item.id}
+                  className="testimonial-card"
+                  data-reveal="right"
+                  style={{ '--reveal-delay': `${idx * 100}ms` } as React.CSSProperties}
+                >
                   <div>
                     <div className="testimonial-image-wrap">
                       <Image
