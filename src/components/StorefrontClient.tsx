@@ -756,32 +756,61 @@ export function StorefrontClient({
         >
           <div className="container">
             <div className="brand-story-card" data-reveal="up">
-              <span className="category-sparkle" aria-hidden="true">
-                ✦
-              </span>
-              <div className="section-kicker" style={{ marginBottom: 8 }}>
-                Our Story
-              </div>
-              <h2 className="section-title">Know Our Brand</h2>
+              <div className="brand-story-grid">
+                <div className="brand-story-visual">
+                  <div className="brand-story-visual-inner">
+                    <Image
+                      src="/images/banner-embellished-2.jpg"
+                      alt="Pastels And Dazzle handcrafted festive and wedding bags"
+                      fill
+                      sizes="(max-width: 1080px) 100vw, 42vw"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  </div>
+                  <span className="brand-story-badge">
+                    ✦ Festive &amp; Wedding Edit
+                  </span>
+                </div>
 
-              <div className="brand-story-copy">
-                <p>
-                  At Pastels And Dazzle, we bring you an exclusive collection of
-                  luxury handcrafted festive and wedding Bags, beautifully
-                  blending timeless craftsmanship with the latest fashion trends.
-                  Designed to add elegance, charm, and glamour to every
-                  celebration, our Bags make the perfect statement for every
-                  occasion.
-                </p>
-                <p>
-                  Whether it&apos;s gifting your loved ones, choosing elegant
-                  wedding giveaways, or finding the perfect Bag to complete your
-                  party look, Pastels And Dazzle has it all under one roof.
-                </p>
-                <p className="brand-story-closing">
-                  Handcrafted with love, inspired by fashion, and designed to
-                  make every celebration dazzle.
-                </p>
+                <div className="brand-story-content">
+                  <div className="section-kicker" style={{ marginBottom: 8 }}>
+                    ✦ Our Story
+                  </div>
+                  <h2 className="section-title">Know Our Brand</h2>
+
+                  <div className="brand-story-copy">
+                    <p>
+                      At Pastels And Dazzle, we bring you an exclusive
+                      collection of luxury handcrafted festive and wedding Bags,
+                      beautifully blending timeless craftsmanship with the
+                      latest fashion trends. Designed to add elegance, charm,
+                      and glamour to every celebration, our Bags make the
+                      perfect statement for every occasion.
+                    </p>
+                    <p>
+                      Whether it&apos;s gifting your loved ones, choosing
+                      elegant wedding giveaways, or finding the perfect Bag to
+                      complete your party look, Pastels And Dazzle has it all
+                      under one roof.
+                    </p>
+                    <p className="brand-story-closing">
+                      Handcrafted with love, inspired by fashion, and designed
+                      to make every celebration dazzle.
+                    </p>
+                  </div>
+
+                  <div className="brand-pillar-row">
+                    <span className="brand-pillar-chip">
+                      <Sparkles size={13} /> Handcrafted Detailing
+                    </span>
+                    <span className="brand-pillar-chip">
+                      <Heart size={13} /> Wedding Giveaways
+                    </span>
+                    <span className="brand-pillar-chip">
+                      <Star size={13} /> Festive Gifting
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
