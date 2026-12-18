@@ -17,7 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
-import { formatPrice } from '@/lib/services/catalogService';
+import { formatPrice } from '@/lib/format';
+import type { PublicReel, PublicTestimonial } from '@/lib/services/content';
 import type {
   BagCategorySlug,
   CategoryOption,
@@ -27,6 +28,9 @@ import type {
 interface StorefrontClientProps {
   initialProducts: Product[];
   categories: CategoryOption[];
+  /** Admin-managed content; when omitted the built-in demo content is shown. */
+  testimonials?: PublicTestimonial[];
+  reels?: PublicReel[];
 }
 
 interface BagReel {
@@ -36,7 +40,9 @@ interface BagReel {
   duration: string;
   views: string;
   image: string;
-  product: Product;
+  product?: Product;
+  videoUrl?: string | null;
+  linkUrl?: string | null;
 }
 
 interface ClientTestimonial {
@@ -44,8 +50,10 @@ interface ClientTestimonial {
   name: string;
   location: string;
   bagPurchased: string;
-  image: string;
+  image: string | null;
   quote: string;
+  rating: number;
+  verified: boolean;
 }
 
 const HERO_BANNERS = [
@@ -73,6 +81,8 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
     location: 'Mumbai',
     bagPurchased: 'Aurelia Structured Tote',
     image: '/images/banner-embellished-1.jpg',
+    rating: 5,
+    verified: true,
     quote:
       'The beadwork and pastel peach finish are even more luminous in person. Every pearl and crystal feels securely hand-stitched.',
   },
@@ -82,6 +92,8 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
     location: 'Paris',
     bagPurchased: 'Lumière Pleated Clutch',
     image: '/images/banner-embellished-2.jpg',
+    rating: 5,
+    verified: true,
     quote:
       'I carried my embellished evening clutch to three weddings this season—the champagne gold threadwork catches every light.',
   },
@@ -91,6 +103,8 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
     location: 'New Delhi',
     bagPurchased: 'Paloma Woven Baguette',
     image: '/images/banner-embellished-3.jpg',
+    rating: 5,
+    verified: true,
     quote:
       'Arrived in a keepsake box with a soft cotton dust bag. Truly heirloom-level craftsmanship and effortless to style.',
   },
@@ -98,6 +112,8 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
 
 export function StorefrontClient({
   initialProducts,
+  testimonials,
+  reels,
 }: StorefrontClientProps) {
   const {
     wishlist,
@@ -173,7 +189,7 @@ export function StorefrontClient({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
 
-  const bagReels: BagReel[] = [
+  const demoReels: BagReel[] = [
     {
       id: 'reel-1',
       title: 'What Fits Inside the Aurelia Tote',
@@ -211,6 +227,32 @@ export function StorefrontClient({
       product: initialProducts[6],
     },
   ];
+
+  const bagReels: BagReel[] = reels
+    ? reels.map((r) => ({
+        id: r.id,
+        title: r.title,
+        handle: r.handle,
+        duration: r.durationLabel,
+        views: r.viewsLabel,
+        image: r.posterUrl,
+        videoUrl: r.videoUrl,
+        linkUrl: r.linkUrl,
+        product: initialProducts.find((p) => p.slug === r.productSlug),
+      }))
+    : demoReels;
+  const clientTestimonials: ClientTestimonial[] = testimonials
+    ? testimonials.map((t) => ({
+        id: t.id,
+        name: t.name,
+        location: t.location,
+        bagPurchased: t.productName,
+        image: t.imageUrl,
+        quote: t.quote,
+        rating: t.rating,
+        verified: t.isVerified,
+      }))
+    : CLIENT_TESTIMONIALS;
 
   const categoryShowcase: {
     label: string;
@@ -867,23 +909,25 @@ export function StorefrontClient({
             </div>
 
             <div className="testimonials-grid">
-              {CLIENT_TESTIMONIALS.map((item) => (
+              {clientTestimonials.map((item) => (
                 <article key={item.id} className="testimonial-card">
                   <div>
-                    <div className="testimonial-image-wrap">
-                      <Image
-                        src={item.image}
-                        alt={`${item.name} review of ${item.bagPurchased}`}
-                        fill
-                        sizes="(max-width: 1080px) 100vw, 33vw"
-                        style={{ objectFit: 'cover' }}
-                      />
-                    </div>
+                    {item.image && (
+                      <div className="testimonial-image-wrap">
+                        <Image
+                          src={item.image}
+                          alt={`${item.name} review of ${item.bagPurchased}`}
+                          fill
+                          sizes="(max-width: 1080px) 100vw, 33vw"
+                          style={{ objectFit: 'cover' }}
+                        />
+                      </div>
+                    )}
                     <div
                       className="testimonial-stars"
-                      aria-label="5 out of 5 stars"
+                      aria-label={`${item.rating} out of 5 stars`}
                     >
-                      {Array.from({ length: 5 }).map((_, idx) => (
+                      {Array.from({ length: item.rating }).map((_, idx) => (
                         <Star key={idx} size={15} fill="currentColor" />
                       ))}
                     </div>
@@ -894,10 +938,10 @@ export function StorefrontClient({
                     <div>
                       <div className="testimonial-name">{item.name}</div>
                       <div className="testimonial-meta">
-                        {item.location} • {item.bagPurchased}
+                        {[item.location, item.bagPurchased].filter(Boolean).join(' • ')}
                       </div>
                     </div>
-                    <span className="testimonial-verified">Verified</span>
+                    {item.verified && <span className="testimonial-verified">Verified</span>}
                   </div>
                 </article>
               ))}
@@ -948,31 +992,49 @@ export function StorefrontClient({
                   background: 'var(--color-ink-espresso)',
                 }}
               >
-                <Image
-                  src={activeReel.image}
-                  alt={activeReel.title}
-                  fill
-                  sizes="400px"
-                  style={{ objectFit: 'cover' }}
-                />
-                <div className="reel-gradient" />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    zIndex: 2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <div
-                    className="reel-play-pill"
-                    style={{ width: 60, height: 60 }}
-                  >
-                    <Play size={22} fill="currentColor" />
-                  </div>
-                </div>
+                {activeReel.videoUrl ? (
+                  // Loaded only when the modal opens, so page views never download reel video.
+                  <video
+                    src={activeReel.videoUrl}
+                    poster={activeReel.image}
+                    controls
+                    autoPlay
+                    playsInline
+                    preload="metadata"
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <>
+                    <Image
+                      src={activeReel.image}
+                      alt={activeReel.title}
+                      fill
+                      sizes="400px"
+                      style={{ objectFit: 'cover' }}
+                    />
+                    <div className="reel-gradient" />
+                    {activeReel.linkUrl && (
+                      <a
+                        href={activeReel.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Watch ${activeReel.title}`}
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          zIndex: 2,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <div className="reel-play-pill" style={{ width: 60, height: 60 }}>
+                          <Play size={22} fill="currentColor" />
+                        </div>
+                      </a>
+                    )}
+                  </>
+                )}
                 <div className="reel-bottom-info" style={{ padding: '4px 6px' }}>
                   <div className="reel-handle">
                     {activeReel.handle} • {activeReel.duration} • {activeReel.views} views
