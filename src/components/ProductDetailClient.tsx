@@ -44,6 +44,9 @@ export function ProductDetailClient({
     product.variants[0]?.id ?? ''
   );
   const [quantity, setQuantity] = useState(1);
+  const [pincodeOpen, setPincodeOpen] = useState(false);
+  const [pincode, setPincode] = useState('');
+  const [checkedPincode, setCheckedPincode] = useState<string | null>(null);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ??
@@ -153,20 +156,12 @@ export function ProductDetailClient({
               />
             </div>
 
-            {/* Colorway Selector directly below the product image */}
-            <div
-              style={{
-                marginTop: 18,
-                padding: '16px 18px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--color-cream-surface)',
-                border: '1px solid var(--color-border-warm)',
-              }}
-            >
+            {/* Colorway Thumbnail Cards directly below the product image */}
+            <div style={{ marginTop: 16 }}>
               <div className="pdp-label">
                 Colorway: <strong>{selectedVariant?.colorName}</strong>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <div className="pdp-variant-cards">
                 {product.variants.map((variant) => {
                   const active = variant.id === selectedVariant?.id;
                   return (
@@ -174,13 +169,30 @@ export function ProductDetailClient({
                       key={variant.id}
                       type="button"
                       onClick={() => setSelectedVariantId(variant.id)}
-                      className={`pdp-variant-btn ${active ? 'active' : ''}`}
+                      className={`pdp-variant-card ${active ? 'active' : ''}`}
                     >
-                      <span
-                        className="swatch-dot"
-                        style={{ backgroundColor: variant.colorHex }}
-                      />
-                      <span>{variant.colorName}</span>
+                      <div className="pdp-variant-thumb">
+                        <Image
+                          src={product.images[0].url}
+                          alt={variant.colorName}
+                          fill
+                          sizes="120px"
+                          style={{ objectFit: 'cover' }}
+                        />
+                        <span
+                          className="swatch-dot"
+                          style={{
+                            position: 'absolute',
+                            bottom: 6,
+                            right: 6,
+                            backgroundColor: variant.colorHex,
+                          }}
+                        />
+                      </div>
+                      <span className="pdp-variant-name">{variant.colorName}</span>
+                      <span className="pdp-variant-price">
+                        {formatPrice(product.priceCents)}
+                      </span>
                     </button>
                   );
                 })}
@@ -188,7 +200,7 @@ export function ProductDetailClient({
             </div>
           </div>
 
-          {/* Right: Pricing, Add to Bag, Details & Delivery */}
+          {/* Right: Pricing, Pincode, Sharp CTAs, Delivery Range & Details */}
           <div className="pdp-info-card">
             <div className="product-category" style={{ marginBottom: 8 }}>
               {product.categoryName} &nbsp;•&nbsp; SKU {selectedVariant?.sku}
@@ -200,7 +212,7 @@ export function ProductDetailClient({
               <span className="pdp-stars">
                 <Star size={15} fill="currentColor" /> {product.rating}
               </span>
-              <span style={{ color: 'var(--color-ink-cocoa)', fontSize: '0.88rem' }}>
+              <span style={{ color: 'var(--color-ink-cocoa)', fontSize: '0.86rem' }}>
                 ({product.reviewCount} verified client reviews)
               </span>
             </div>
@@ -215,15 +227,57 @@ export function ProductDetailClient({
                   <span className="pdp-original-price">
                     {formatPrice(product.compareAtPriceCents)}
                   </span>
-                  <span className="pdp-save-badge">Save {discountPercent}%</span>
+                  <span className="pdp-save-badge">{discountPercent}% OFF</span>
                 </>
               )}
             </div>
 
-            <p className="pdp-description">{product.description}</p>
+            {/* Pincode Delivery Checker */}
+            <div className="pdp-pincode-box">
+              <div className="pdp-pincode-top">
+                <div className="pdp-pincode-title">
+                  Want to check the exact delivery date?
+                </div>
+                <button
+                  type="button"
+                  className="pdp-pincode-btn"
+                  onClick={() => setPincodeOpen((prev) => !prev)}
+                >
+                  {pincodeOpen ? 'CLOSE' : 'ADD PINCODE'}
+                </button>
+              </div>
+              <div className="pdp-pincode-sub">
+                <Truck size={16} />
+                <span>
+                  {checkedPincode
+                    ? `Delivers to ${checkedPincode} in 3–5 business days.`
+                    : 'Arrives in 3-5 days across India.'}
+                </span>
+              </div>
+              {pincodeOpen && (
+                <form
+                  className="pdp-pincode-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!pincode.trim()) return;
+                    setCheckedPincode(pincode.trim());
+                    setPincodeOpen(false);
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Enter 6-digit pincode"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                  />
+                  <button type="submit">Check</button>
+                </form>
+              )}
+            </div>
 
-            {/* Quantity + Add to Bag */}
-            <div className="pdp-actions-row">
+            {/* Quantity + Wishlist */}
+            <div className="pdp-qty-wishlist-row">
               <div className="pdp-qty-box">
                 <button
                   type="button"
@@ -244,31 +298,63 @@ export function ProductDetailClient({
 
               <button
                 type="button"
-                className="btn-primary"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  addToCart(product, selectedVariant, quantity);
-                  openCart();
-                }}
-              >
-                <ShoppingBag size={17} />
-                Add to Bag — {formatPrice(product.priceCents * quantity)}
-              </button>
-
-              <button
-                type="button"
                 className={`icon-btn ${isSaved ? 'saved' : ''}`}
                 aria-label="Save to wishlist"
                 onClick={() => toggleWishlist(product.id, product.name)}
                 style={{
-                  width: 48,
-                  height: 48,
+                  width: 44,
+                  height: 44,
                   color: isSaved ? 'var(--color-accent-terracotta)' : undefined,
                 }}
               >
                 <Heart size={18} fill={isSaved ? 'currentColor' : 'none'} />
               </button>
             </div>
+
+            {/* Sharp Rectangular ADD TO CART & BUY IT NOW Buttons */}
+            <div className="pdp-cta-stack">
+              <button
+                type="button"
+                className="pdp-btn-outline"
+                onClick={() => {
+                  addToCart(product, selectedVariant, quantity);
+                  openCart();
+                }}
+              >
+                ADD TO CART - {formatPrice(product.priceCents * quantity)}
+              </button>
+              <button
+                type="button"
+                className="pdp-btn-solid"
+                onClick={() => {
+                  addToCart(product, selectedVariant, quantity);
+                  openCart();
+                }}
+              >
+                BUY IT NOW
+              </button>
+            </div>
+
+            {/* Estimated Delivery Time Range */}
+            <div className="pdp-delivery-box">
+              <span className="pdp-delivery-legend">
+                ESTIMATED DELIVERY TIME RANGE
+              </span>
+              <div className="pdp-delivery-row">
+                <strong>India:</strong> 3–5 Business Days
+              </div>
+              <div className="pdp-delivery-row">
+                <strong>International:</strong> 6–9 Business Days
+              </div>
+              <div className="pdp-delivery-note">
+                We&apos;ll strive to deliver within the estimated range.
+              </div>
+              <div className="pdp-delivery-urgent">
+                Kindly reach out to us for urgent orders.
+              </div>
+            </div>
+
+            <p className="pdp-description">{product.description}</p>
 
             {/* Specifications */}
             <div className="pdp-specs-grid">
