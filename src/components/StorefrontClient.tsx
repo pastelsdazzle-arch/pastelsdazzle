@@ -301,42 +301,25 @@ export function StorefrontClient({
     },
   ];
 
-  const bestSellers = useMemo(
-    () =>
-      initialProducts.filter((p) =>
-        [
-          'prod_aurelia_tote',
-          'prod_verona_satchel',
-          'prod_lumiere_clutch',
-          'prod_celeste_carryall',
-        ].includes(p.id)
-      ),
-    [initialProducts]
-  );
+  // Merchandising rows are derived from live product data (works for admin-created products too).
+  const bestSellers = useMemo(() => {
+    const ranked = [...initialProducts].sort(
+      (a, b) => Number(b.featured) - Number(a.featured) || b.rating - a.rating
+    );
+    return ranked.slice(0, 4);
+  }, [initialProducts]);
 
+  // The catalogue is ordered oldest → newest, so the last items are the newest.
   const newArrivals = useMemo(
-    () =>
-      initialProducts.filter((p) =>
-        [
-          'prod_solenne_crossbody',
-          'prod_paloma_baguette',
-          'prod_camille_bucket',
-          'prod_sienna_weekender',
-        ].includes(p.id)
-      ),
+    () => [...initialProducts].reverse().slice(0, 4),
     [initialProducts]
   );
 
   const exclusivePicks = useMemo(
     () =>
-      initialProducts.filter((p) =>
-        [
-          'prod_celeste_carryall',
-          'prod_paloma_baguette',
-          'prod_verona_satchel',
-          'prod_sienna_weekender',
-        ].includes(p.id)
-      ),
+      [...initialProducts]
+        .sort((a, b) => b.priceCents - a.priceCents)
+        .slice(0, 4),
     [initialProducts]
   );
 
