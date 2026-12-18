@@ -51,18 +51,18 @@ interface ClientTestimonial {
 const HERO_BANNERS = [
   {
     id: 'banner-1',
-    src: '/images/banner-embellished-1.jpg',
-    alt: 'Hand-embellished pastel peach and champagne gold beaded clutch bag',
+    src: '/images/banner-1.png',
+    alt: 'Pastels And Dazzle bridal gold pearl-fringed embellished potli bag',
   },
   {
     id: 'banner-2',
-    src: '/images/banner-embellished-2.jpg',
-    alt: 'Artisan pearl and gold-thread embellished evening bags on silk drapery',
+    src: '/images/banner-2.png',
+    alt: 'Flora Moon Bags by Pastels And Dazzle in pearl ivory and blush pink',
   },
   {
     id: 'banner-3',
-    src: '/images/banner-embellished-3.jpg',
-    alt: 'Embellished pastel rose-peach potli and crystal-beaded top-handle bag',
+    src: '/images/banner-3.png',
+    alt: 'Festive handcrafted mirror-drop embellished bag by Pastels And Dazzle',
   },
 ];
 
