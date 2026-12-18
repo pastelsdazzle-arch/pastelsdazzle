@@ -1425,14 +1425,14 @@ img {
 }
 
 .brand-story-closing {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
-  font-size: 1.22rem;
-  line-height: 1.45;
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.96rem;
+  line-height: 1.72;
   color: var(--color-accent-terracotta);
-  padding-left: 14px;
-  border-left: 2px solid var(--color-gold-ring);
-  margin-top: 6px;
+  text-align: center;
+  margin-top: 8px;
 }
 
 .brand-pillar-row {
