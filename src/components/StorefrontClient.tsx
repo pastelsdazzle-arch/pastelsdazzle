@@ -51,17 +51,17 @@ interface ClientTestimonial {
 const HERO_BANNERS = [
   {
     id: 'banner-1',
-    src: '/images/banner-1.png',
+    src: '/images/banner-1.jpg',
     alt: 'Pastels And Dazzle bridal gold pearl-fringed embellished potli bag',
   },
   {
     id: 'banner-2',
-    src: '/images/banner-2.png',
+    src: '/images/banner-2.jpg',
     alt: 'Flora Moon Bags by Pastels And Dazzle in pearl ivory and blush pink',
   },
   {
     id: 'banner-3',
-    src: '/images/banner-3.png',
+    src: '/images/banner-3.jpg',
     alt: 'Festive handcrafted mirror-drop embellished bag by Pastels And Dazzle',
   },
 ];
