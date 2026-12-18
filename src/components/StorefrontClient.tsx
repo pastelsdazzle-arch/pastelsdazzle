@@ -830,7 +830,7 @@ export function StorefrontClient({
                   color: 'var(--color-ink-cocoa)',
                 }}
               >
-                Tap any reel to preview &amp; shop the silhouette
+                Tap any reel to watch
               </div>
             </div>
 
@@ -863,10 +863,6 @@ export function StorefrontClient({
                   <div className="reel-bottom-info">
                     <div className="reel-handle">{reel.handle}</div>
                     <div className="reel-title">{reel.title}</div>
-                    <span className="reel-product-chip">
-                      <ShoppingBag size={12} />
-                      {reel.product.name} • {formatPrice(reel.product.priceCents)}
-                    </span>
                   </div>
                 </button>
               ))}
@@ -935,7 +931,7 @@ export function StorefrontClient({
           </div>
         </section>
 
-        {/* Reel Preview Modal */}
+        {/* Reel Preview Modal (Watch Only) */}
         {activeReel && (
           <div
             className="modal-backdrop"
@@ -946,7 +942,7 @@ export function StorefrontClient({
           >
             <div
               className="modal-card"
-              style={{ maxWidth: 680 }}
+              style={{ maxWidth: 400, gridTemplateColumns: '1fr' }}
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -974,7 +970,7 @@ export function StorefrontClient({
               <div
                 style={{
                   position: 'relative',
-                  minHeight: 420,
+                  aspectRatio: '9 / 14',
                   background: 'var(--color-ink-espresso)',
                 }}
               >
@@ -982,7 +978,7 @@ export function StorefrontClient({
                   src={activeReel.image}
                   alt={activeReel.title}
                   fill
-                  sizes="340px"
+                  sizes="400px"
                   style={{ objectFit: 'cover' }}
                 />
                 <div className="reel-gradient" />
@@ -998,61 +994,18 @@ export function StorefrontClient({
                 >
                   <div
                     className="reel-play-pill"
-                    style={{ width: 58, height: 58 }}
+                    style={{ width: 60, height: 60 }}
                   >
                     <Play size={22} fill="currentColor" />
                   </div>
                 </div>
-              </div>
-
-              <div
-                style={{
-                  padding: '28px 26px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                }}
-              >
-                <div className="product-category">
-                  {activeReel.handle} • {activeReel.views} views
-                </div>
-                <h3
-                  className="font-serif"
-                  style={{ fontSize: '1.75rem', lineHeight: 1.15, marginBottom: 12 }}
-                >
-                  {activeReel.title}
-                </h3>
-                <p
-                  style={{
-                    fontSize: '0.9rem',
-                    color: 'var(--color-ink-cocoa)',
-                    marginBottom: 20,
-                  }}
-                >
-                  Featured silhouette:{' '}
-                  <strong>{activeReel.product.name}</strong> in{' '}
-                  {activeReel.product.material.toLowerCase()}.
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => {
-                      addToCart(activeReel.product);
-                      setActiveReel(null);
-                      openCart();
-                    }}
-                  >
-                    Add Featured Bag — {formatPrice(activeReel.product.priceCents)}
-                  </button>
-                  <Link
-                    href={`/products/${activeReel.product.slug}`}
-                    className="btn-secondary"
-                    style={{ textAlign: 'center' }}
-                    onClick={() => setActiveReel(null)}
-                  >
-                    Open Product Page
-                  </Link>
+                <div className="reel-bottom-info" style={{ padding: '4px 6px' }}>
+                  <div className="reel-handle">
+                    {activeReel.handle} • {activeReel.duration} • {activeReel.views} views
+                  </div>
+                  <div className="reel-title" style={{ fontSize: '1.35rem', marginBottom: 0 }}>
+                    {activeReel.title}
+                  </div>
                 </div>
               </div>
             </div>
