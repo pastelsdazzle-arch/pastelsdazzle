@@ -10,11 +10,9 @@ import {
   Heart,
   Menu,
   Play,
-  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
-  Truck,
   User,
   X,
 } from 'lucide-react';
@@ -616,30 +614,6 @@ export function StorefrontClient({
               >
                 <ChevronRight size={17} />
               </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Value Strip */}
-        <section className="value-strip" aria-label="Brand Guarantees">
-          <div className="container">
-            <div className="value-strip-grid">
-              <div className="value-item">
-                <Truck size={18} />
-                <span>Free Express Shipping $200+</span>
-              </div>
-              <div className="value-item">
-                <ShieldCheck size={18} />
-                <span>2-Year Hardware &amp; Stitch Warranty</span>
-              </div>
-              <div className="value-item">
-                <Sparkles size={18} />
-                <span>Dust Bag &amp; Gift Box Included</span>
-              </div>
-              <div className="value-item">
-                <Star size={18} />
-                <span>30-Day Complimentary Returns</span>
-              </div>
             </div>
           </div>
         </section>
