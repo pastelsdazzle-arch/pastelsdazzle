@@ -1,4 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "regions": ["sin1"],
+  "crons": [{ "path": "/api/cron/expire-orders", "schedule": "0 3 * * *" }]
 }

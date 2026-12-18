@@ -17,7 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
-import { formatPrice, getDiscountPercent } from '@/lib/services/catalogService';
+import { formatPrice, getDiscountPercent } from '@/lib/format';
 import type { Product } from '@/lib/types/catalog';
 
 interface ProductDetailClientProps {

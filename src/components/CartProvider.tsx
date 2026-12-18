@@ -14,7 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { BAG_FIXTURES } from '@/lib/fixtures/bags';
-import { formatPrice } from '@/lib/services/catalogService';
+import { publicConfig } from '@/lib/public-config';
+import { formatPrice } from '@/lib/format';
 import type { CartItem, Product, ProductVariant } from '@/lib/types/catalog';
 
 interface UserAccount {
@@ -133,7 +134,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [cart]
   );
 
-  const freeShippingThreshold = 20000;
+  const freeShippingThreshold = publicConfig.freeShippingThreshold;
   const remainingForFreeShipping = Math.max(
     0,
     freeShippingThreshold - subtotalCents
@@ -424,7 +425,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 >
                   <span>Shipping</span>
                   <span>
-                    {remainingForFreeShipping === 0 ? 'Complimentary' : '$15'}
+                    {remainingForFreeShipping === 0 ? 'Complimentary' : formatPrice(publicConfig.shippingFee)}
                   </span>
                 </div>
                 <button

@@ -1,4 +1,4 @@
-export type BagCategorySlug = 'all' | 'totes' | 'crossbody' | 'clutches' | 'satchels' | 'travel';
+export type BagCategorySlug = string;
 
 export interface ProductVariant {
   id: string;
@@ -26,7 +26,7 @@ export interface Product {
   priceCents: number;
   compareAtPriceCents: number;
   badge?: string | null;
-  categorySlug: Exclude<BagCategorySlug, 'all'>;
+  categorySlug: string;
   categoryName: string;
   material: string;
   dimensions: string;
