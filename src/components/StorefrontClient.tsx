@@ -9,15 +9,16 @@ import {
   ChevronRight,
   Heart,
   Menu,
+  Package,
   Play,
   ShoppingBag,
   Sparkles,
   Star,
-  User,
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
 import { formatPrice } from '@/lib/format';
+import { freeShippingLabel, isSoldOut, primaryImage } from '@/lib/storefront';
 import type { PublicReel, PublicTestimonial } from '@/lib/services/content';
 import type {
   BagCategorySlug,
@@ -110,24 +111,45 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
   },
 ];
 
+type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'rating';
+
+/** Decorative fallbacks for category tiles whose products have no photo yet. */
+const CATEGORY_FALLBACK_IMAGES = [
+  '/images/bag-tote-peach.jpg',
+  '/images/bag-crossbody-clay.jpg',
+  '/images/bag-clutch-pearl.jpg',
+  '/images/bag-satchel-espresso.jpg',
+  '/images/bag-weekender-sand.jpg',
+  '/images/bag-bucket-rose.jpg',
+  '/images/bag-baguette-apricot.jpg',
+  '/images/hero-editorial.jpg',
+];
+
 export function StorefrontClient({
   initialProducts,
+  categories,
   testimonials,
   reels,
 }: StorefrontClientProps) {
   const {
     wishlist,
     totalBagCount,
-    user,
     addToCart,
     toggleWishlist,
     openCart,
-    openSignIn,
+    openTrackOrder,
     showToast,
+    syncCatalog,
   } = useCart();
 
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<BagCategorySlug>('all');
+  const [sort, setSort] = useState<SortKey>('featured');
+
+  // The homepage receives the full live catalogue: refresh saved bag items (price/stock) against it.
+  useEffect(() => {
+    syncCatalog(initialProducts, true);
+  }, [initialProducts, syncCatalog]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -254,52 +276,31 @@ export function StorefrontClient({
       }))
     : CLIENT_TESTIMONIALS;
 
-  const categoryShowcase: {
-    label: string;
-    category: BagCategorySlug;
-    image: string;
-  }[] = [
-    {
-      label: 'Totes & Carryalls',
-      category: 'totes',
-      image: '/images/bag-tote-peach.jpg',
-    },
-    {
-      label: 'Crossbody Bags',
-      category: 'crossbody',
-      image: '/images/bag-crossbody-clay.jpg',
-    },
-    {
-      label: 'Evening Clutches',
-      category: 'clutches',
-      image: '/images/bag-clutch-pearl.jpg',
-    },
-    {
-      label: 'Top-Handle Satchels',
-      category: 'satchels',
-      image: '/images/bag-satchel-espresso.jpg',
-    },
-    {
-      label: 'Bucket Bags',
-      category: 'crossbody',
-      image: '/images/bag-bucket-rose.jpg',
-    },
-    {
-      label: 'Woven Baguettes',
-      category: 'clutches',
-      image: '/images/bag-baguette-apricot.jpg',
-    },
-    {
-      label: 'Travel Weekenders',
-      category: 'travel',
-      image: '/images/bag-weekender-sand.jpg',
-    },
-    {
-      label: 'Atelier Signatures',
-      category: 'totes',
-      image: '/images/hero-editorial.jpg',
-    },
-  ];
+  // One tile per live category (admin-managed), pictured by one of its own products.
+  const categoryShowcase = useMemo(
+    () =>
+      categories
+        .filter((c) => c.slug !== 'all')
+        .map((c, i) => {
+          const sample = initialProducts.find((p) => p.categorySlug === c.slug && p.images.length > 0);
+          return {
+            label: c.label,
+            category: c.slug,
+            image: sample ? primaryImage(sample).url : CATEGORY_FALLBACK_IMAGES[i % CATEGORY_FALLBACK_IMAGES.length],
+          };
+        }),
+    [categories, initialProducts]
+  );
+
+  const collection = useMemo(() => {
+    const filtered = initialProducts.filter((p) => selectedCategory === 'all' || p.categorySlug === selectedCategory);
+    return [...filtered].sort((a, b) => {
+      if (sort === 'price-asc') return a.priceCents - b.priceCents;
+      if (sort === 'price-desc') return b.priceCents - a.priceCents;
+      if (sort === 'rating') return b.rating - a.rating;
+      return Number(b.featured) - Number(a.featured);
+    });
+  }, [initialProducts, selectedCategory, sort]);
 
   // Merchandising rows are derived from live product data (works for admin-created products too).
   const bestSellers = useMemo(() => {
@@ -325,20 +326,21 @@ export function StorefrontClient({
 
   const handleCategorySelect = (category: BagCategorySlug) => {
     setSelectedCategory(category);
-    const el = document.getElementById('best-sellers');
+    const el = document.getElementById('collection');
     el?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const renderProductCard = (product: Product) => {
-    const primaryImage = product.images[0];
+    const image = primaryImage(product);
+    const soldOut = isSoldOut(product);
     const isSaved = wishlist.includes(product.id);
     const productHref = `/products/${product.slug}`;
 
     return (
       <article key={product.id} className="product-card">
         <div className="product-media">
-          {product.badge && (
-            <span className="product-badge">{product.badge}</span>
+          {(soldOut || product.badge) && (
+            <span className="product-badge">{soldOut ? 'Sold Out' : product.badge}</span>
           )}
           <button
             type="button"
@@ -355,8 +357,8 @@ export function StorefrontClient({
             style={{ display: 'block', width: '100%', height: '100%' }}
           >
             <Image
-              src={primaryImage.url}
-              alt={primaryImage.alt}
+              src={image.url}
+              alt={image.alt}
               fill
               sizes="(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 25vw"
               style={{ objectFit: 'cover' }}
@@ -367,9 +369,10 @@ export function StorefrontClient({
             <button
               type="button"
               className="quick-btn"
+              disabled={soldOut}
               onClick={() => addToCart(product)}
             >
-              + Add to Bag
+              {soldOut ? 'Sold Out' : '+ Add to Bag'}
             </button>
             <Link
               href={productHref}
@@ -433,7 +436,7 @@ export function StorefrontClient({
     <div>
       {/* Top Announcement Bar */}
       <div className="announcement-bar">
-        Complimentary Express Shipping on Orders Over $200 &nbsp;•&nbsp; Autumn Pastel Edit
+        Complimentary Shipping on Orders Over {freeShippingLabel()} &nbsp;•&nbsp; Festive &amp; Wedding Edit
       </div>
 
       {/* Sticky Header */}
@@ -465,11 +468,11 @@ export function StorefrontClient({
             <button
               type="button"
               className="icon-btn"
-              aria-label={user ? `Account (${user.name})` : 'Sign In'}
-              onClick={openSignIn}
+              aria-label="Track your order"
+              title="Track your order"
+              onClick={openTrackOrder}
             >
-              <User size={18} />
-              {user && <span className="cart-badge">✓</span>}
+              <Package size={18} />
             </button>
             <button
               type="button"
@@ -556,7 +559,7 @@ export function StorefrontClient({
                 { label: 'Best Sellers', href: '#best-sellers' },
                 { label: 'New Arrivals', href: '#new-arrivals' },
                 { label: 'The Carryall Collection', href: '#collection' },
-                { label: 'Material Integrity', href: '#atelier' },
+                { label: 'Our Story', href: '#know-our-brand' },
                 { label: 'Bag Reels & Styling', href: '#reels' },
                 { label: 'Client Testimonials', href: '#testimonials' },
               ].map((item) => (
@@ -570,6 +573,17 @@ export function StorefrontClient({
                   <ArrowRight size={15} />
                 </a>
               ))}
+              <button
+                type="button"
+                className="mobile-menu-link"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openTrackOrder();
+                }}
+              >
+                <span>Track Your Order</span>
+                <ArrowRight size={15} />
+              </button>
             </nav>
           </aside>
         </div>
@@ -657,7 +671,7 @@ export function StorefrontClient({
               <div className="category-circle-grid">
                 {categoryShowcase.map((cat) => (
                   <button
-                    key={cat.label}
+                    key={cat.category}
                     type="button"
                     className={`category-circle-card ${
                       selectedCategory === cat.category ? 'active' : ''
@@ -745,7 +759,54 @@ export function StorefrontClient({
             </div>
           </div>
         </section>
-
+        {/* The Carryall Collection: every live bag, filterable by category */}
+        <section id="collection" className="section-pad" style={{ paddingTop: 32, paddingBottom: 48 }}>
+          <div className="container">
+            <div className="section-header" data-reveal="up">
+              <div>
+                <div className="section-kicker">The Carryall Collection</div>
+                <h2 className="section-title">All Bags</h2>
+              </div>
+            </div>
+            <div className="filter-bar">
+              <div className="category-pills" role="tablist" aria-label="Filter by category">
+                {categories.map((c) => (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedCategory === c.slug}
+                    className={`pill-btn ${selectedCategory === c.slug ? 'active' : ''}`}
+                    onClick={() => setSelectedCategory(c.slug)}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+              <select
+                className="sort-select"
+                aria-label="Sort bags"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+              >
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+              </select>
+            </div>
+            {collection.length > 0 ? (
+              <div className="product-grid">{collection.map((product) => renderProductCard(product))}</div>
+            ) : (
+              <p style={{ textAlign: 'center', color: 'var(--color-ink-cocoa)', padding: '32px 0' }}>
+                No bags in this category yet.{' '}
+                <button type="button" className="pdp-back-link" onClick={() => setSelectedCategory('all')}>
+                  View all bags
+                </button>
+              </p>
+            )}
+          </div>
+        </section>
 
         {/* Know Our Brand Section */}
         <section
@@ -816,6 +877,7 @@ export function StorefrontClient({
         </section>
 
         {/* Bag Reels Section */}
+        {bagReels.length > 0 && (
         <section id="reels" className="section-pad" style={{ paddingTop: 12 }}>
           <div className="container">
             <div className="section-header">
@@ -868,8 +930,10 @@ export function StorefrontClient({
             </div>
           </div>
         </section>
+        )}
 
         {/* Client Testimonials Section */}
+        {clientTestimonials.length > 0 && (
         <section
           id="testimonials"
           className="section-pad"
@@ -931,6 +995,7 @@ export function StorefrontClient({
             </div>
           </div>
         </section>
+        )}
 
         {/* Reel Preview Modal (Watch Only) */}
         {activeReel && (
@@ -1054,39 +1119,23 @@ export function StorefrontClient({
             <div>
               <div className="footer-heading">Shop</div>
               <ul className="footer-list">
-                <li>
-                  <a href="#collection" onClick={() => setSelectedCategory('totes')}>
-                    Totes &amp; Carryalls
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#collection"
-                    onClick={() => setSelectedCategory('crossbody')}
-                  >
-                    Crossbody Bags
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#collection"
-                    onClick={() => setSelectedCategory('clutches')}
-                  >
-                    Evening Clutches
-                  </a>
-                </li>
-                <li>
-                  <a href="#collection" onClick={() => setSelectedCategory('travel')}>
-                    Travel Weekenders
-                  </a>
-                </li>
+                {categories
+                  .filter((c) => c.slug !== 'all')
+                  .slice(0, 5)
+                  .map((c) => (
+                    <li key={c.slug}>
+                      <a href="#collection" onClick={() => setSelectedCategory(c.slug)}>
+                        {c.label}
+                      </a>
+                    </li>
+                  ))}
               </ul>
             </div>
             <div>
               <div className="footer-heading">Atelier</div>
               <ul className="footer-list">
                 <li>
-                  <a href="#atelier">Italian Leather</a>
+                  <a href="#know-our-brand">Our Story</a>
                 </li>
                 <li>
                   <a href="#reels">Bag Reels</a>
@@ -1100,13 +1149,12 @@ export function StorefrontClient({
               <div className="footer-heading">Client Care</div>
               <ul className="footer-list">
                 <li>
-                  <a href="#collection">Shipping &amp; Returns</a>
+                  <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
+                    Track Your Order
+                  </button>
                 </li>
                 <li>
-                  <a href="#collection">2-Year Warranty</a>
-                </li>
-                <li>
-                  <a href="#collection">Contact Concierge</a>
+                  <a href="#collection">Shop All Bags</a>
                 </li>
               </ul>
             </div>
@@ -1114,7 +1162,7 @@ export function StorefrontClient({
 
           <div className="footer-bottom">
             <span>© 2026 Pastels Dazzle. All rights reserved.</span>
-            <span>Stage A Preview • #F7DECE Signature Palette</span>
+            <span>Handcrafted festive &amp; wedding bags</span>
           </div>
         </div>
       </footer>

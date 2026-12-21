@@ -146,7 +146,7 @@ export function OrderDetail({ id }: { id: string }) {
           </div>
           <div className="adm-actions">
             <button className="adm-btn" onClick={() => setShip(false)}>Close</button>
-            <button className="adm-btn pri" onClick={() => run({ action: 'status', status: 'shipped', carrier, trackingNumber: tracking, trackingUrl: trackUrl }, 'Marked shipped — customer emailed')}>Confirm shipped</button>
+            <button className="adm-btn pri" onClick={() => run({ action: 'status', status: 'shipped', carrier, trackingNumber: tracking, trackingUrl: trackUrl }, 'Marked shipped')}>Confirm shipped</button>
           </div>
         </Modal>
       )}

@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
+import { col } from '@/db/qualify';
 import { customers, orderEvents, orderItems, orders } from '@/db/schema';
 import { escapeLike, pageParams, parseOrderNumber } from '@/lib/utils';
 
@@ -52,7 +53,7 @@ const listSelect = {
   paymentStatus: orders.paymentStatus,
   paymentMethod: orders.paymentMethod,
   total: orders.total,
-  itemCount: sql<number>`coalesce((select sum(i.quantity) from ${orderItems} i where i.order_id = ${orders.id}), 0)::int`,
+  itemCount: sql<number>`coalesce((select sum(i.quantity) from ${orderItems} i where i.order_id = ${col(orders.id)}), 0)::int`,
 };
 
 export async function listAdminOrders(query: OrderListQuery) {

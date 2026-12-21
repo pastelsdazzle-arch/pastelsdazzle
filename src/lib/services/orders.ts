@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { db, type Tx } from '@/db/client';
+import { col } from '@/db/qualify';
 import {
   customerAddresses,
   customers,
@@ -144,7 +145,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
         .select({
           v: productVariants,
           p: products,
-          image: sql<string | null>`(select i.url from ${productImages} i where i.product_id = ${products.id} order by i.is_primary desc, i.sort_order asc limit 1)`,
+          image: sql<string | null>`(select i.url from ${productImages} i where i.product_id = ${col(products.id)} order by i.is_primary desc, i.sort_order asc limit 1)`,
         })
         .from(productVariants)
         .innerJoin(products, eq(products.id, productVariants.productId))

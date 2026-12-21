@@ -1,8 +1,24 @@
 import { publicApi } from '@/lib/api';
+import { config, razorpayConfigured } from '@/lib/config';
 import { json, readJson } from '@/lib/http';
-import { createOrder } from '@/lib/services/orders';
-import { expirePendingOrders } from '@/lib/services/orders';
+import { createOrder, expirePendingOrders } from '@/lib/services/orders';
 import { checkoutInput } from '@/lib/validators/orders';
+
+/** Which payment methods the storefront may offer (no secrets: the Razorpay key id is public). */
+export const GET = publicApi(
+  async () =>
+    json(
+      {
+        cod: config.codEnabled,
+        codMaxTotal: config.codMaxTotal,
+        online: razorpayConfigured(),
+        shippingFee: config.shippingFee,
+        freeShippingThreshold: config.freeShippingThreshold,
+      },
+      { headers: { 'cache-control': 'public, s-maxage=300' } }
+    ),
+  { limit: { name: 'checkout-options', max: 60, windowSec: 60 } }
+);
 
 /** Place an order. Prices are always recomputed from the database — the client only sends variant ids + quantities. */
 export const POST = publicApi(

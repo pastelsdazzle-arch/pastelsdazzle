@@ -1,6 +1,7 @@
 import 'server-only';
 import { and, asc, desc, eq, exists, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db, type DbOrTx } from '@/db/client';
+import { col } from '@/db/qualify';
 import {
   categories,
   orderItems,
@@ -49,7 +50,7 @@ function mapDbError(e: unknown): never {
 
 /* ───────────────────────────── products ───────────────────────────── */
 
-const totalStockSql = sql<number>`coalesce((select sum(v.stock) from ${productVariants} v where v.product_id = ${products.id} and v.is_active), 0)::int`;
+const totalStockSql = sql<number>`coalesce((select sum(v.stock) from ${productVariants} v where v.product_id = ${col(products.id)} and v.is_active), 0)::int`;
 
 export interface ProductListQuery {
   page?: number;
@@ -107,8 +108,8 @@ export async function listAdminProducts(query: ProductListQuery) {
         createdAt: products.createdAt,
         categoryName: categories.name,
         stock: totalStockSql,
-        variantCount: sql<number>`(select count(*) from ${productVariants} v where v.product_id = ${products.id})::int`,
-        image: sql<string | null>`(select i.url from ${productImages} i where i.product_id = ${products.id} order by i.is_primary desc, i.sort_order asc limit 1)`,
+        variantCount: sql<number>`(select count(*) from ${productVariants} v where v.product_id = ${col(products.id)})::int`,
+        image: sql<string | null>`(select i.url from ${productImages} i where i.product_id = ${col(products.id)} order by i.is_primary desc, i.sort_order asc limit 1)`,
       })
       .from(products)
       .leftJoin(categories, eq(categories.id, products.categoryId))
@@ -370,7 +371,7 @@ export async function listAdminCategories() {
       imagePublicId: categories.imagePublicId,
       sortOrder: categories.sortOrder,
       isActive: categories.isActive,
-      productCount: sql<number>`(select count(*) from ${products} p where p.category_id = ${categories.id})::int`,
+      productCount: sql<number>`(select count(*) from ${products} p where p.category_id = ${col(categories.id)})::int`,
     })
     .from(categories)
     .orderBy(asc(categories.sortOrder), asc(categories.name));

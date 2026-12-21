@@ -2,22 +2,23 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
   Heart,
   Minus,
+  Package,
   Plus,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
   Truck,
-  User,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
+import { defaultVariant, freeShippingLabel, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
 
 interface ProductDetailClientProps {
@@ -32,25 +33,72 @@ export function ProductDetailClient({
   const {
     wishlist,
     totalBagCount,
-    user,
     addToCart,
     toggleWishlist,
     openCart,
-    openSignIn,
+    openTrackOrder,
     showToast,
+    syncCatalog,
   } = useCart();
 
   const [selectedVariantId, setSelectedVariantId] = useState(
-    product.variants[0]?.id ?? ''
+    defaultVariant(product)?.id ?? ''
   );
   const [quantity, setQuantity] = useState(1);
   const [pincodeOpen, setPincodeOpen] = useState(false);
   const [pincode, setPincode] = useState('');
-  const [checkedPincode, setCheckedPincode] = useState<string | null>(null);
+  const [pincodeBusy, setPincodeBusy] = useState(false);
+  const [pincodeError, setPincodeError] = useState<string | null>(null);
+  const [checkedPincode, setCheckedPincode] = useState<{ pincode: string; minDays: number; maxDays: number } | null>(null);
+
+  // Fresh product data from the server: refresh any saved bag lines for it.
+  useEffect(() => {
+    syncCatalog([product, ...relatedProducts]);
+  }, [product, relatedProducts, syncCatalog]);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ??
     product.variants[0];
+  const maxQty = selectedVariant ? maxQtyFor(selectedVariant) : 0;
+  const soldOut = maxQty === 0;
+  const mainImage = primaryImage(product);
+
+  // Keep the chosen quantity within what this colourway has in stock.
+  useEffect(() => {
+    setQuantity((q) => Math.max(1, Math.min(q, maxQty || 1)));
+  }, [maxQty]);
+
+  const checkPincode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pin = pincode.trim();
+    if (!/^[1-9]\d{5}$/.test(pin)) {
+      setPincodeError('Enter a valid 6-digit pincode');
+      return;
+    }
+    setPincodeBusy(true);
+    setPincodeError(null);
+    try {
+      const r = await storeApi<{ pincode: string; serviceable: boolean; minDays: number; maxDays: number }>(
+        `/api/pincode/${pin}`
+      );
+      if (!r.serviceable) {
+        setPincodeError(`Sorry, we don't deliver to ${pin} yet.`);
+        setCheckedPincode(null);
+      } else {
+        setCheckedPincode({ pincode: r.pincode, minDays: r.minDays, maxDays: r.maxDays });
+        setPincodeOpen(false);
+      }
+    } catch (err) {
+      setPincodeError((err as Error).message);
+    } finally {
+      setPincodeBusy(false);
+    }
+  };
+
+  const handleAdd = () => {
+    if (!selectedVariant || soldOut) return;
+    if (addToCart(product, selectedVariant, quantity)) openCart();
+  };
   const discountPercent = getDiscountPercent(
     product.priceCents,
     product.compareAtPriceCents
@@ -61,7 +109,7 @@ export function ProductDetailClient({
     <div>
       {/* Announcement Bar */}
       <div className="announcement-bar">
-        Complimentary Express Shipping on Orders Over $200 &nbsp;•&nbsp; Autumn Pastel Edit
+        Complimentary Shipping on Orders Over {freeShippingLabel()} &nbsp;•&nbsp; Festive &amp; Wedding Edit
       </div>
 
       {/* Header */}
@@ -90,11 +138,11 @@ export function ProductDetailClient({
             <button
               type="button"
               className="icon-btn"
-              aria-label={user ? `Account (${user.name})` : 'Sign In'}
-              onClick={openSignIn}
+              aria-label="Track your order"
+              title="Track your order"
+              onClick={openTrackOrder}
             >
-              <User size={18} />
-              {user && <span className="cart-badge">✓</span>}
+              <Package size={18} />
             </button>
             <button
               type="button"
@@ -147,8 +195,8 @@ export function ProductDetailClient({
                 <span className="product-badge">{product.badge}</span>
               )}
               <Image
-                src={product.images[0].url}
-                alt={product.images[0].alt}
+                src={mainImage.url}
+                alt={mainImage.alt}
                 fill
                 priority
                 sizes="(max-width: 960px) 100vw, 50vw"
@@ -173,7 +221,7 @@ export function ProductDetailClient({
                     >
                       <div className="pdp-variant-thumb">
                         <Image
-                          src={product.images[0].url}
+                          src={mainImage.url}
                           alt={variant.colorName}
                           fill
                           sizes="120px"
@@ -191,7 +239,7 @@ export function ProductDetailClient({
                       </div>
                       <span className="pdp-variant-name">{variant.colorName}</span>
                       <span className="pdp-variant-price">
-                        {formatPrice(product.priceCents)}
+                        {variant.stock > 0 ? formatPrice(product.priceCents) : 'Sold out'}
                       </span>
                     </button>
                   );
@@ -250,30 +298,29 @@ export function ProductDetailClient({
                 <Truck size={16} />
                 <span>
                   {checkedPincode
-                    ? `Delivers to ${checkedPincode} in 3–5 business days.`
-                    : 'Arrives in 3-5 days across India.'}
+                    ? `Delivers to ${checkedPincode.pincode} in ${checkedPincode.minDays}–${checkedPincode.maxDays} business days.`
+                    : 'Arrives in 3–5 days across India.'}
                 </span>
               </div>
               {pincodeOpen && (
-                <form
-                  className="pdp-pincode-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!pincode.trim()) return;
-                    setCheckedPincode(pincode.trim());
-                    setPincodeOpen(false);
-                  }}
-                >
+                <form className="pdp-pincode-form" onSubmit={checkPincode}>
                   <input
                     type="text"
+                    inputMode="numeric"
                     placeholder="Enter 6-digit pincode"
                     maxLength={6}
                     value={pincode}
-                    onChange={(e) => setPincode(e.target.value)}
+                    onChange={(e) => {
+                      setPincode(e.target.value.replace(/\D/g, ''));
+                      setPincodeError(null);
+                    }}
                   />
-                  <button type="submit">Check</button>
+                  <button type="submit" disabled={pincodeBusy}>
+                    {pincodeBusy ? '…' : 'Check'}
+                  </button>
                 </form>
               )}
+              {pincodeError && <p className="form-error" style={{ marginTop: 8 }}>{pincodeError}</p>}
             </div>
 
             {/* Quantity + Wishlist */}
@@ -290,7 +337,9 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => setQuantity((q) => q + 1)}
+                  disabled={quantity >= maxQty}
+                  style={{ opacity: quantity >= maxQty ? 0.35 : 1 }}
+                  onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
                 >
                   <Plus size={15} />
                 </button>
@@ -316,20 +365,16 @@ export function ProductDetailClient({
               <button
                 type="button"
                 className="pdp-btn-outline"
-                onClick={() => {
-                  addToCart(product, selectedVariant, quantity);
-                  openCart();
-                }}
+                disabled={soldOut}
+                onClick={handleAdd}
               >
-                ADD TO CART - {formatPrice(product.priceCents * quantity)}
+                {soldOut ? 'SOLD OUT' : `ADD TO CART - ${formatPrice(product.priceCents * quantity)}`}
               </button>
               <button
                 type="button"
                 className="pdp-btn-solid"
-                onClick={() => {
-                  addToCart(product, selectedVariant, quantity);
-                  openCart();
-                }}
+                disabled={soldOut}
+                onClick={handleAdd}
               >
                 BUY IT NOW
               </button>
@@ -373,7 +418,11 @@ export function ProductDetailClient({
               <div>
                 <div className="pdp-spec-label">Availability</div>
                 <div className="pdp-spec-value">
-                  In Stock ({selectedVariant?.stock ?? 5} pieces)
+                  {soldOut
+                    ? 'Sold out in this colourway'
+                    : selectedVariant.stock <= 5
+                      ? `Only ${selectedVariant.stock} left`
+                      : 'In Stock'}
                 </div>
               </div>
             </div>
@@ -442,8 +491,8 @@ export function ProductDetailClient({
                 <div className="product-media">
                   {rel.badge && <span className="product-badge">{rel.badge}</span>}
                   <Image
-                    src={rel.images[0].url}
-                    alt={rel.images[0].alt}
+                    src={primaryImage(rel).url}
+                    alt={primaryImage(rel).alt}
                     fill
                     sizes="(max-width: 680px) 100vw, 25vw"
                     style={{ objectFit: 'cover' }}
@@ -459,9 +508,11 @@ export function ProductDetailClient({
                       <span className="product-price">
                         {formatPrice(rel.priceCents)}
                       </span>
-                      <span className="card-compare-price">
-                        {formatPrice(rel.compareAtPriceCents)}
-                      </span>
+                      {rel.compareAtPriceCents > rel.priceCents && (
+                        <span className="card-compare-price">
+                          {formatPrice(rel.compareAtPriceCents)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

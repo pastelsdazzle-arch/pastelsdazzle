@@ -1,15 +1,16 @@
 import 'server-only';
 import { asc, desc, eq, ilike, or, sql, and, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
+import { col } from '@/db/qualify';
 import { customerAddresses, customers, orders } from '@/db/schema';
 import type { AdminIdentity } from '@/lib/auth/guard';
 import { notFound } from '@/lib/http';
 import { escapeLike, pageParams } from '@/lib/utils';
 import { audit } from './audit';
 
-const ordersCount = sql<number>`(select count(*) from ${orders} o where o.customer_id = ${customers.id} and o.status <> 'cancelled')::int`;
-const totalSpent = sql<number>`coalesce((select sum(o.total) from ${orders} o where o.customer_id = ${customers.id} and o.payment_status = 'paid'), 0)::float8`;
-const lastOrderAt = sql<Date | null>`(select max(o.created_at) from ${orders} o where o.customer_id = ${customers.id})`;
+const ordersCount = sql<number>`(select count(*) from ${orders} o where o.customer_id = ${col(customers.id)} and o.status <> 'cancelled')::int`;
+const totalSpent = sql<number>`coalesce((select sum(o.total) from ${orders} o where o.customer_id = ${col(customers.id)} and o.payment_status = 'paid'), 0)::float8`;
+const lastOrderAt = sql<Date | null>`(select max(o.created_at) from ${orders} o where o.customer_id = ${col(customers.id)})`.mapWith(orders.createdAt);
 
 export interface CustomerListQuery {
   page?: number;
