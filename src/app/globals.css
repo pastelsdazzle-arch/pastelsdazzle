@@ -225,12 +225,13 @@ img {
 
 /* Pure Image-Only Rotating Homepage Banner */
 .hero-banner-section {
-  padding: 22px 0 34px;
+  padding: 18px 0 28px;
 }
 
+/* Slides keep the 9:16 campaign ratio, so the wrap width sets the banner height (~15% smaller than before). */
 .banner-carousel-wrap {
   position: relative;
-  max-width: 1140px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 0 24px;
 }
@@ -238,7 +239,7 @@ img {
 .banner-track {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: 18px;
 }
 
 .banner-slide {
@@ -1861,6 +1862,9 @@ section.is-visible [data-scroll-glide] {
   .reels-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+  .banner-carousel-wrap {
+    max-width: 640px;
+  }
   .banner-track {
     grid-template-columns: 1fr 1fr;
   }
@@ -1946,6 +1950,9 @@ section.is-visible [data-scroll-glide] {
 
   .banner-slide {
     aspect-ratio: 9 / 16;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
     border-width: 3px;
     border-radius: var(--radius-md);
   }
