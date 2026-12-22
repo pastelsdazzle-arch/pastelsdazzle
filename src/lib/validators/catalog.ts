@@ -17,7 +17,7 @@ export const variantInput = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9][A-Z0-9_-]{1,39}$/, 'SKU: 2–40 chars, letters/numbers/-/_'),
+    .regex(/^[A-Z0-9][A-Z0-9_-]{1,39}$/, 'Product code: 2 to 40 letters, numbers or dashes'),
   stock: z.number().int().min(0).max(1_000_000),
   /** Stock the form was loaded with; when present, edits are applied as a delta (race-safe). */
   baseStock: z.number().int().min(0).max(1_000_000).optional(),
@@ -49,14 +49,14 @@ export const productInput = z
   })
   .superRefine((p, ctx) => {
     if (p.compareAtPrice !== 0 && p.compareAtPrice < p.price) {
-      ctx.addIssue({ code: 'custom', path: ['compareAtPrice'], message: 'Compare-at price must be ≥ price' });
+      ctx.addIssue({ code: 'custom', path: ['compareAtPrice'], message: 'The original price must be higher than the selling price' });
     }
     const skus = p.variants.map((v) => v.sku);
     if (new Set(skus).size !== skus.length) {
-      ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Duplicate SKU in variants' });
+      ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Each colour needs its own product code' });
     }
     if (p.status === 'active' && !p.variants.some((v) => v.isActive)) {
-      ctx.addIssue({ code: 'custom', path: ['variants'], message: 'An active product needs at least one active variant' });
+      ctx.addIssue({ code: 'custom', path: ['variants'], message: 'Put at least one colour on sale before showing this in the shop' });
     }
   });
 export type ProductInput = z.infer<typeof productInput>;

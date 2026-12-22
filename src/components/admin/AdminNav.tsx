@@ -1,46 +1,97 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import {
+  Clapperboard, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Menu, MessageSquareQuote, Package, Settings, ShoppingBag, TicketPercent, Users, X,
+} from 'lucide-react';
 import { api } from './ui';
 
-const LINKS = [
-  ['/admin', 'Dashboard'],
-  ['/admin/orders', 'Orders'],
-  ['/admin/products', 'Products'],
-  ['/admin/categories', 'Categories'],
-  ['/admin/customers', 'Customers'],
-  ['/admin/coupons', 'Coupons'],
-  ['/admin/testimonials', 'Testimonials'],
-  ['/admin/reels', 'Reels'],
-  ['/admin/account', 'Account'],
+const GROUPS = [
+  { title: '', links: [['/admin', 'Home', LayoutDashboard]] },
+  { title: 'Sales', links: [['/admin/orders', 'Orders', Package], ['/admin/customers', 'Customers', Users], ['/admin/coupons', 'Coupons', TicketPercent]] },
+  { title: 'Bags', links: [['/admin/products', 'Products', ShoppingBag], ['/admin/categories', 'Categories', FolderOpen]] },
+  { title: 'Home page', links: [['/admin/reels', 'Reels', Clapperboard], ['/admin/testimonials', 'Testimonials', MessageSquareQuote]] },
 ] as const;
 
-export function AdminNav({ name, email }: { name: string; email: string }) {
+const Brand = () => (
+  <Link href="/admin" className="adm-brand">
+    Pastels <em>Dazzle</em>
+  </Link>
+);
+
+export function AdminNav({ name, email, toShip }: { name: string; email: string; toShip: number }) {
   const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
+
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open]);
+
+  const link = (href: string, label: string, Icon: typeof Package) => (
+    <Link key={href} href={href} className={`nav ${isOn(href) ? 'on' : ''}`} aria-current={isOn(href) ? 'page' : undefined} onClick={() => setOpen(false)}>
+      <Icon size={18} /> {label}
+      {href === '/admin/orders' && toShip > 0 && (
+        <span className="count" title={`${toShip} to send`}>
+          {toShip}
+          <span className="adm-sr"> to send</span>
+        </span>
+      )}
+    </Link>
+  );
+
   return (
-    <nav className="adm-side" aria-label="Admin">
-      <div className="adm-brand">Pastels Dazzle</div>
-      {LINKS.map(([href, label]) => (
-        <Link key={href} href={href} className={(href === '/admin' ? path === href : path.startsWith(href)) ? 'on' : ''}>
-          {label}
-        </Link>
-      ))}
-      <div className="sp" />
-      <div style={{ padding: '6px 12px', fontSize: 12, color: '#b9a79d' }}>
-        {name}
-        <br />
-        {email}
+    <>
+      <div className="adm-top">
+        <button type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
+          <Menu size={22} />
+        </button>
+        <Brand />
       </div>
-      <a
-        href="/admin/login"
-        onClick={async (e) => {
-          e.preventDefault();
-          await api('/api/admin/auth/logout', { method: 'POST', body: {} }).catch(() => {});
-          window.location.href = '/admin/login';
-        }}
-      >
-        Sign out
-      </a>
-    </nav>
+      {open && <div className="adm-shade" onClick={() => setOpen(false)} />}
+      <nav className={`adm-side ${open ? 'open' : ''}`} aria-label="Admin menu">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <Brand />
+          {open && (
+            <button type="button" className="adm-btn sm ico" aria-label="Close menu" onClick={() => setOpen(false)}>
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        {GROUPS.map((g) => (
+          <div key={g.title || 'home'}>
+            {g.title && <div className="grp">{g.title}</div>}
+            {g.links.map(([href, label, Icon]) => link(href, label, Icon))}
+          </div>
+        ))}
+        <div className="foot">
+          <a className="nav" href="/" target="_blank" rel="noopener">
+            <ExternalLink size={18} /> View shop
+          </a>
+          {link('/admin/account', 'Password', Settings)}
+          <button
+            type="button"
+            className="nav"
+            onClick={async () => {
+              await api('/api/admin/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+              window.location.href = '/admin/login';
+            }}
+          >
+            <LogOut size={18} /> Sign out
+          </button>
+          <div className="who">
+            <span className="adm-ava" aria-hidden="true">{(name || email).slice(0, 1).toUpperCase()}</span>
+            <div>
+              <b>{name}</b>
+              <span>{email}</span>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </>
   );
 }

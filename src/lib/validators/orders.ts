@@ -50,7 +50,8 @@ export const trackOrderQuery = z.object({
 export const orderListQuery = z.object({
   ...pageQuery,
   q: z.string().trim().max(100).optional(),
-  status: z.enum(ORDER_STATUSES).optional(),
+  /** `to_ship` = paid orders still to be packed or sent (confirmed + processing). */
+  status: z.enum([...ORDER_STATUSES, 'to_ship']).optional(),
   paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

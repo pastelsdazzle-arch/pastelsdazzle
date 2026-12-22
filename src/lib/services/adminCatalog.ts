@@ -34,7 +34,7 @@ function assertImages(images: ProductInput['images'] | { url: string; publicId?:
 }
 
 function mapDbError(e: unknown): never {
-  if (isUniqueViolation(e, 'product_variants_sku_uq', 'sku')) throw conflict('One of the SKUs is already used by another product');
+  if (isUniqueViolation(e, 'product_variants_sku_uq', 'sku')) throw conflict('One of the product codes is already used by another bag. Please change it.');
   if (isUniqueViolation(e, 'products_slug_uq', 'categories_slug_uq', 'slug')) {
     throw conflict('That slug is already used by another product or category');
   }
@@ -89,7 +89,12 @@ export async function listAdminProducts(query: ProductListQuery) {
   if (query.categoryId) conds.push(Prisma.sql`p.category_id = ${query.categoryId}::uuid`);
   if (query.status) conds.push(Prisma.sql`p.status = ${query.status}`);
   if (query.stock === 'out') conds.push(Prisma.sql`${totalStockSql} = 0`);
-  if (query.stock === 'low') conds.push(Prisma.sql`${totalStockSql} > 0 AND ${totalStockSql} <= ${config.lowStockThreshold}`);
+  // Any colour on sale that is low or sold out, the same rule as "Running low" on the home page.
+  if (query.stock === 'low') {
+    conds.push(
+      Prisma.sql`EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active AND v.stock <= ${config.lowStockThreshold})`
+    );
+  }
   const where = conds.length ? Prisma.sql`WHERE ${Prisma.join(conds, ' AND ')}` : Prisma.empty;
   const order = Prisma.raw(PRODUCT_ORDER[query.sort ?? 'newest'] ?? PRODUCT_ORDER.newest);
 

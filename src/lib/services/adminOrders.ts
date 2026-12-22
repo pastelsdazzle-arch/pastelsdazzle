@@ -29,7 +29,8 @@ function buildWhere(q: OrderListQuery): Prisma.Sql {
     if (num != null) parts.unshift(Prisma.sql`o.number = ${num}`);
     c.push(Prisma.sql`(${Prisma.join(parts, ' OR ')})`);
   }
-  if (q.status) c.push(Prisma.sql`o.status = ${q.status}`);
+  if (q.status === 'to_ship') c.push(Prisma.sql`o.status IN ('confirmed', 'processing')`);
+  else if (q.status) c.push(Prisma.sql`o.status = ${q.status}`);
   if (q.paymentStatus) c.push(Prisma.sql`o.payment_status = ${q.paymentStatus}`);
   if (q.customerId) c.push(Prisma.sql`o.customer_id = ${q.customerId}::uuid`);
   if (q.from) c.push(Prisma.sql`o.created_at >= (${q.from}::date)::timestamp AT TIME ZONE ${IST}`);
@@ -56,17 +57,26 @@ export interface AdminOrderRow {
   itemCount: number;
 }
 
+/** Paid orders waiting to be packed or sent (the number next to Orders in the menu). */
+export const countToShip = () => prisma.order.count({ where: { status: { in: ['confirmed', 'processing'] } } });
+
 export async function listAdminOrders(query: OrderListQuery) {
   const { page, perPage, offset } = pageParams(query.page, query.perPage, 100);
   const where = buildWhere(query);
-  const [rows, [{ count }]] = await Promise.all([
+  const [rows, [{ count }], [counts]] = await Promise.all([
     prisma.$queryRaw<AdminOrderRow[]>`
       SELECT ${listColumns} FROM orders o ${where}
       ORDER BY o.created_at DESC, o.number DESC
       LIMIT ${perPage} OFFSET ${offset}`,
     prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM orders o ${where}`,
+    // Numbers on the tabs: always for the whole shop, whatever is being searched.
+    prisma.$queryRaw<{ to_ship: number; pending: number; refund: number }[]>`
+      SELECT COUNT(*) FILTER (WHERE status IN ('confirmed', 'processing'))::int AS to_ship,
+             COUNT(*) FILTER (WHERE status = 'pending')::int AS pending,
+             COUNT(*) FILTER (WHERE status = 'cancelled' AND payment_status = 'paid')::int AS refund
+      FROM orders`,
   ]);
-  return { rows, total: count, page, perPage, pages: Math.max(1, Math.ceil(count / perPage)) };
+  return { counts, rows, total: count, page, perPage, pages: Math.max(1, Math.ceil(count / perPage)) };
 }
 
 export async function exportAdminOrders(query: OrderListQuery, max = 5000) {

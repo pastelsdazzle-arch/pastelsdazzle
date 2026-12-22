@@ -5,6 +5,8 @@ export interface RateLimitResult {
   ok: boolean;
   count: number;
   retryAfter: number;
+  /** The counter could not be read, so a guarded action is refused to be safe. */
+  unavailable?: boolean;
 }
 
 export type RateLimitStore = 'memory' | 'db';
@@ -68,7 +70,7 @@ export async function rateLimit(
     return { ...r, ok: r.count <= max };
   } catch (err) {
     console.error('[rate-limit] store error', (err as Error).message);
-    if (opts.failOpen === false) return { ok: false, count: max + 1, retryAfter: 30 };
+    if (opts.failOpen === false) return { ok: false, count: max + 1, retryAfter: 30, unavailable: true };
     return { ok: true, count: 0, retryAfter: 0 };
   }
 }
@@ -81,6 +83,9 @@ export async function enforceRateLimit(
   opts: { failOpen?: boolean; message?: string; store?: RateLimitStore } = {}
 ) {
   const r = await rateLimit(key, max, windowSec, opts);
+  if (r.unavailable) {
+    throw new ApiError(503, 'We could not connect just now. Please try again in a minute.', 'unavailable', undefined, { 'retry-after': '30' });
+  }
   if (!r.ok) {
     throw new ApiError(
       429,

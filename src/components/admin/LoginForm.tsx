@@ -23,7 +23,10 @@ export function LoginForm() {
         }
       }}
     >
-      <h1 style={{ margin: 0, fontSize: 20 }}>Pastels Dazzle admin</h1>
+      <div>
+        <div className="adm-brand">Pastels <em>Dazzle</em></div>
+        <h1 style={{ fontSize: 15, fontWeight: 500, color: 'var(--mute)' }}>Sign in to manage your shop</h1>
+      </div>
       <Field label="Email">
         <input className="adm-in" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
@@ -31,7 +34,7 @@ export function LoginForm() {
         <input className="adm-in" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
       {error && <div className="adm-err" role="alert">{error}</div>}
-      <button className="adm-btn pri" disabled={busy} style={{ justifyContent: 'center' }}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      <button className="adm-btn pri" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
   );
 }
