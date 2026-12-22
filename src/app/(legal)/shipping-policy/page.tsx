@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Fill, Prose } from '@/components/legal/Prose';
+import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { business } from '@/lib/business';
 import { config } from '@/lib/config';
 import { formatPrice } from '@/lib/format';
@@ -55,9 +56,17 @@ export default function ShippingPolicyPage() {
 
       <h2>Order tracking</h2>
       <p>
-        Once your order ships, we email you the courier name and tracking number. You can also check the status any time with
-        <strong> Track Your Order</strong> in the site footer, using your order number (for example PD-1001) and the email address
-        used at checkout.
+        Once your order ships, we email you the courier name and tracking number.{' '}
+        {ORDER_TRACKING_ENABLED ? (
+          <>
+            You can also check the status any time with <strong>Track Your Order</strong> in the site footer, using your order
+            number (for example PD-1001) and the email address used at checkout.
+          </>
+        ) : (
+          <>
+            For an update at any time, <a href="/contact">contact us</a> with your order number (for example PD-1001).
+          </>
+        )}
       </p>
 
       <h2>Cash on Delivery</h2>

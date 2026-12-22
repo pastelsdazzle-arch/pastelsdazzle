@@ -20,6 +20,30 @@ export const isSoldOut = (product: Product) => !product.variants.some((v) => v.s
 export const defaultVariant = (product: Product): ProductVariant | undefined =>
   product.variants.find((v) => v.stock > 0) ?? product.variants[0];
 
+/** Lower-case, accent-free text, so "lumiere" finds "Lumière". */
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** "clutches" → "clutch", "totes" → "tote" */
+const singular = (w: string) => (w.length > 3 ? w.replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^s])s$/, '$1') : w);
+
+/** Every typed word must match the name, category, colour, material or tagline; name matches come first. */
+export function searchProducts(products: Product[], query: string): Product[] {
+  const words = plain(query).split(/[^a-z0-9]+/).filter(Boolean).map(singular);
+  if (words.length === 0) return [];
+  const score = (p: Product) => {
+    const name = plain(p.name);
+    const rest = plain(
+      ['bag', p.categoryName, p.subtitle, p.material, p.badge ?? '', ...p.variants.map((v) => v.colorName)].join(' ')
+    );
+    if (!words.every((w) => name.includes(w) || rest.includes(w))) return 0;
+    return 1 + words.filter((w) => name.includes(w)).length;
+  };
+  return products
+    .map((p) => ({ p, s: score(p) }))
+    .filter((r) => r.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .map((r) => r.p);
+}
+
 export const freeShippingLabel = () => {
   const amount = publicConfig.freeShippingThreshold / 100;
   return new Intl.NumberFormat(publicConfig.locale, {

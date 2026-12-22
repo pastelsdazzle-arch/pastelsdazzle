@@ -8,17 +8,17 @@ import {
   Check,
   Heart,
   Minus,
-  Package,
   Plus,
   ShieldCheck,
-  ShoppingBag,
   Sparkles,
   Star,
   Truck,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { SiteHeader } from '@/components/SiteHeader';
 import { POLICY_LINKS } from '@/lib/business';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
+import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { defaultVariant, freeShippingLabel, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
 
@@ -33,12 +33,10 @@ export function ProductDetailClient({
 }: ProductDetailClientProps) {
   const {
     wishlist,
-    totalBagCount,
     addToCart,
     toggleWishlist,
     openCart,
     openTrackOrder,
-    showToast,
     syncCatalog,
   } = useCart();
 
@@ -113,65 +111,7 @@ export function ProductDetailClient({
         Complimentary Shipping on Orders Over {freeShippingLabel()} &nbsp;•&nbsp; Festive &amp; Wedding Edit
       </div>
 
-      {/* Header */}
-      <header className="site-header">
-        <div className="header-inner">
-          <Link href="/" className="brand-wordmark">
-            Pastels <span>Dazzle</span>
-          </Link>
-
-          <nav className="nav-links" aria-label="Product Navigation">
-            <Link href="/#categories" className="nav-link">
-              Categories
-            </Link>
-            <Link href="/#best-sellers" className="nav-link">
-              Best Sellers
-            </Link>
-            <Link href="/#new-arrivals" className="nav-link">
-              New Arrivals
-            </Link>
-            <Link href="/#reels" className="nav-link">
-              Reels
-            </Link>
-          </nav>
-
-          <div className="header-actions">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Track your order"
-              title="Track your order"
-              onClick={openTrackOrder}
-            >
-              <Package size={18} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Wishlist"
-              onClick={() =>
-                showToast(`${wishlist.length} silhouettes saved in your wishlist`)
-              }
-            >
-              <Heart size={18} />
-              {wishlist.length > 0 && (
-                <span className="cart-badge">{wishlist.length}</span>
-              )}
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Open Shopping Bag"
-              onClick={openCart}
-            >
-              <ShoppingBag size={18} />
-              {totalBagCount > 0 && (
-                <span className="cart-badge">{totalBagCount}</span>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="container" style={{ paddingTop: 32, paddingBottom: 72 }}>
         {/* Breadcrumb */}
@@ -527,9 +467,11 @@ export function ProductDetailClient({
       <footer className="site-footer">
         <div className="container">
           <nav aria-label="Policies" className="footer-policy-links">
-            <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
-              Track Your Order
-            </button>
+            {ORDER_TRACKING_ENABLED && (
+              <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
+                Track Your Order
+              </button>
+            )}
             {POLICY_LINKS.map((l) => (
               <Link key={l.href} href={l.href}>
                 {l.label}

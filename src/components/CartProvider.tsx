@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Check, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { Checkout, type PlacedOrder } from '@/components/Checkout';
 import { TrackOrderModal } from '@/components/TrackOrder';
+import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { publicConfig } from '@/lib/public-config';
 import { formatPrice } from '@/lib/format';
 import { defaultVariant, maxQtyFor, primaryImage } from '@/lib/storefront';
@@ -279,13 +280,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     {placed.paymentMethod === 'cod'
                       ? `Please keep ${formatPrice(placed.total)} ready for Cash on Delivery.`
                       : `We have received your payment of ${formatPrice(placed.total)}.`}{' '}
-                    Updates will be sent to {placed.email}. Keep your order number to track your delivery.
+                    Updates will be sent to {placed.email}. {' '}
+                    {ORDER_TRACKING_ENABLED
+                      ? 'Keep your order number to track your delivery.'
+                      : 'Please keep your order number in case you need to contact us.'}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <button type="button" className="btn-primary" onClick={() => setTrackOpen(true)}>
-                      Track this order
-                    </button>
-                    <button type="button" className="btn-secondary" onClick={closeCart}>
+                    {ORDER_TRACKING_ENABLED && (
+                      <button type="button" className="btn-primary" onClick={() => setTrackOpen(true)}>
+                        Track this order
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={ORDER_TRACKING_ENABLED ? 'btn-secondary' : 'btn-primary'}
+                      onClick={closeCart}
+                    >
                       Continue Browsing
                     </button>
                   </div>
@@ -414,7 +424,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {trackOpen && (
+      {ORDER_TRACKING_ENABLED && trackOpen && (
         <TrackOrderModal
           initial={placed ? { number: placed.orderNumber, email: placed.email } : undefined}
           onClose={() => setTrackOpen(false)}

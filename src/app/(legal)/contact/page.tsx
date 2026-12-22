@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Fill, Prose } from '@/components/legal/Prose';
+import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { business, isPlaceholder } from '@/lib/business';
 
 export const metadata: Metadata = {
@@ -72,8 +73,13 @@ export default function ContactPage() {
 
       <h2>Order help</h2>
       <p>
-        Please include your order number (for example PD-1001) when you write to us. You can check your order status any time with
-        <strong> Track Your Order</strong> in the site footer.
+        Please include your order number (for example PD-1001) when you write to us.
+        {ORDER_TRACKING_ENABLED && (
+          <>
+            {' '}
+            You can check your order status any time with <strong>Track Your Order</strong> in the site footer.
+          </>
+        )}
       </p>
     </Prose>
   );

@@ -2,23 +2,21 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Heart,
-  Menu,
-  Package,
   Play,
-  ShoppingBag,
   Sparkles,
   Star,
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { SiteHeader } from '@/components/SiteHeader';
 import { POLICY_LINKS } from '@/lib/business';
 import { formatPrice } from '@/lib/format';
+import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { freeShippingLabel, isSoldOut, primaryImage } from '@/lib/storefront';
 import type { PublicReel, PublicTestimonial } from '@/lib/services/content';
 import type {
@@ -134,16 +132,14 @@ export function StorefrontClient({
 }: StorefrontClientProps) {
   const {
     wishlist,
-    totalBagCount,
     addToCart,
     toggleWishlist,
-    openCart,
     openTrackOrder,
-    showToast,
     syncCatalog,
   } = useCart();
 
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
+  const swipeStartX = useRef<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<BagCategorySlug>('all');
   const [sort, setSort] = useState<SortKey>('featured');
 
@@ -209,7 +205,6 @@ export function StorefrontClient({
       window.removeEventListener('scroll', handleScrollDir);
     };
   }, []);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeReel, setActiveReel] = useState<BagReel | null>(null);
 
   const demoReels: BagReel[] = [
@@ -440,161 +435,24 @@ export function StorefrontClient({
         Complimentary Shipping on Orders Over {freeShippingLabel()} &nbsp;•&nbsp; Festive &amp; Wedding Edit
       </div>
 
-      {/* Sticky Header */}
-      <header className="site-header">
-        <div className="header-inner">
-          <a href="#top" className="brand-wordmark">
-            Pastels <span>Dazzle</span>
-          </a>
-
-          <nav className="nav-links" aria-label="Primary Navigation">
-            <a href="#categories" className="nav-link">
-              Categories
-            </a>
-            <a href="#best-sellers" className="nav-link">
-              Best Sellers
-            </a>
-            <a href="#new-arrivals" className="nav-link">
-              New Arrivals
-            </a>
-            <a href="#reels" className="nav-link">
-              Reels
-            </a>
-            <a href="#collection" className="nav-link">
-              All Bags
-            </a>
-          </nav>
-
-          <div className="header-actions">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Track your order"
-              title="Track your order"
-              onClick={openTrackOrder}
-            >
-              <Package size={18} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Wishlist"
-              onClick={() =>
-                showToast(`${wishlist.length} silhouettes saved in your wishlist`)
-              }
-            >
-              <Heart size={18} />
-              {wishlist.length > 0 && (
-                <span className="cart-badge">{wishlist.length}</span>
-              )}
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Open Shopping Bag"
-              onClick={openCart}
-            >
-              <ShoppingBag size={18} />
-              {totalBagCount > 0 && (
-                <span className="cart-badge">{totalBagCount}</span>
-              )}
-            </button>
-            <button
-              type="button"
-              className="icon-btn mobile-menu-btn"
-              aria-label="Open Menu"
-              onClick={() => setMobileMenuOpen(true)}
-            >
-              <Menu size={18} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Hamburger Slide-Over Menu */}
-      {mobileMenuOpen && (
-        <div
-          className="backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <aside
-            className="drawer-panel"
-            style={{ maxWidth: 320 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                padding: '18px 22px',
-                borderBottom: '1px solid var(--color-border-warm)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div className="brand-wordmark" style={{ fontSize: '1.45rem' }}>
-                Pastels <span>Dazzle</span>
-              </div>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Close Menu"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <nav
-              style={{
-                padding: '20px 22px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              {[
-                { label: 'Shop by Category', href: '#categories' },
-                { label: 'Best Sellers', href: '#best-sellers' },
-                { label: 'New Arrivals', href: '#new-arrivals' },
-                { label: 'The Carryall Collection', href: '#collection' },
-                { label: 'Our Story', href: '#know-our-brand' },
-                { label: 'Bag Reels & Styling', href: '#reels' },
-                { label: 'Client Testimonials', href: '#testimonials' },
-              ].map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="mobile-menu-link"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <span>{item.label}</span>
-                  <ArrowRight size={15} />
-                </a>
-              ))}
-              <button
-                type="button"
-                className="mobile-menu-link"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  openTrackOrder();
-                }}
-              >
-                <span>Track Your Order</span>
-                <ArrowRight size={15} />
-              </button>
-            </nav>
-          </aside>
-        </div>
-      )}
+      <SiteHeader home products={initialProducts} />
 
       {/* Pure Image-Only Rotating Homepage Banner */}
       <main id="top">
         <section className="hero-banner-section" aria-label="Featured Embellished Bags">
           <div className="banner-carousel-wrap">
-            <div className="banner-track">
+            <div
+              className="banner-track"
+              onTouchStart={(e) => {
+                swipeStartX.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const dx = (e.changedTouches[0]?.clientX ?? 0) - (swipeStartX.current ?? 0);
+                if (swipeStartX.current === null || Math.abs(dx) < 40) return;
+                swipeStartX.current = null;
+                setActiveBannerIdx((prev) => (prev + (dx < 0 ? 1 : HERO_BANNERS.length - 1)) % HERO_BANNERS.length);
+              }}
+            >
               {HERO_BANNERS.map((banner, idx) => (
                 // Position in the rotation; CSS decides how many are visible per screen size.
                 <div
@@ -655,6 +513,24 @@ export function StorefrontClient({
           </div>
         </section>
 
+        {/* New Collection: the newest bags, straight under the banner */}
+        <section
+          id="new-arrivals"
+          className="section-pad"
+          style={{ paddingTop: 28, paddingBottom: 12 }}
+        >
+          <div className="container">
+            <div className="category-showcase-header collection-header">
+              <h2 className="section-title">New Collection</h2>
+            </div>
+            <div data-scroll-glide>
+              <div className="product-grid">
+                {newArrivals.map((product) => renderProductCard(product))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Shop by Category (Circular Showcase) */}
         <section id="categories" className="shop-category-section">
           <div className="container">
@@ -711,27 +587,6 @@ export function StorefrontClient({
             <div data-scroll-glide>
               <div className="product-grid">
                 {bestSellers.map((product) => renderProductCard(product))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* New Arrivals Section */}
-        <section
-          id="new-arrivals"
-          className="section-pad"
-          style={{ paddingTop: 32, paddingBottom: 32 }}
-        >
-          <div className="container">
-            <div className="section-header" data-reveal="up">
-              <div>
-                <div className="section-kicker">Just Landed</div>
-                <h2 className="section-title">New Arrivals</h2>
-              </div>
-            </div>
-            <div data-scroll-glide>
-              <div className="product-grid">
-                {newArrivals.map((product) => renderProductCard(product))}
               </div>
             </div>
           </div>
@@ -1146,11 +1001,13 @@ export function StorefrontClient({
             <div>
               <div className="footer-heading">Client Care</div>
               <ul className="footer-list">
-                <li>
-                  <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
-                    Track Your Order
-                  </button>
-                </li>
+                {ORDER_TRACKING_ENABLED && (
+                  <li>
+                    <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
+                      Track Your Order
+                    </button>
+                  </li>
+                )}
                 {POLICY_LINKS.map((l) => (
                   <li key={l.href}>
                     <Link href={l.href}>{l.label}</Link>
