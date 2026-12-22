@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db';
 import { config } from '@/lib/config';
 import type { ShippingAddress } from '@/lib/constants';
 import { formatPrice } from '@/lib/format';
-import { sendEmail } from '@/lib/integrations/brevo';
+import { sendEmail } from '@/lib/integrations/mailer';
 import { formatOrderNumber } from '@/lib/utils';
 
 export type OrderEmailKind = 'confirmed' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
@@ -39,7 +39,7 @@ const COPY: Record<OrderEmailKind, { subject: (n: string) => string; heading: st
   },
 };
 
-/** Loads the order and sends the matching transactional email (no-op until Brevo is configured). */
+/** Loads the order and sends the matching transactional email (no-op until SMTP is configured). */
 export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { name: 'asc' } } } });
   if (!order) return;
@@ -83,6 +83,5 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
     to: { email: order.email, name: address.name },
     subject: copy.subject(number),
     html,
-    tags: [`order-${kind}`],
   });
 }

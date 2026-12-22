@@ -32,8 +32,11 @@ export const config = {
     keySecret: process.env.RAZORPAY_KEY_SECRET || '',
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
   },
-  brevo: {
-    apiKey: process.env.BREVO_API_KEY || '',
+  mail: {
+    host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
+    port: int(process.env.SMTP_PORT, 587),
+    user: process.env.SMTP_USER || '',
+    password: process.env.SMTP_PASSWORD || '',
     fromAddress: process.env.EMAIL_FROM_ADDRESS || '',
     fromName: process.env.EMAIL_FROM_NAME || 'Pastels Dazzle',
   },
@@ -41,6 +44,6 @@ export const config = {
 };
 
 export const razorpayConfigured = () => !!(config.razorpay.keyId && config.razorpay.keySecret);
-export const brevoConfigured = () => !!(config.brevo.apiKey && config.brevo.fromAddress);
+export const mailConfigured = () => !!(config.mail.user && config.mail.password && config.mail.fromAddress);
 export const cloudinaryConfigured = () =>
   !!(config.cloudinary.cloudName && config.cloudinary.apiKey && config.cloudinary.apiSecret);
