@@ -71,9 +71,17 @@ const EMPTY: Form = {
 };
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
+/** Shape of GET /api/admin/products/[id] (amounts in paise). */
+interface ApiProduct {
+  name: string; slug: string; subtitle: string; description: string; price: number; compareAtPrice: number;
+  badge: string | null; categoryId: string | null; material: string; dimensions: string; weight: string;
+  careInstructions: string[]; highlights: string[]; rating: number; reviewCount: number; featured: boolean;
+  status: Form['status']; images: Img[]; variants: Variant[];
+}
+
 export function ProductEditor({ id }: { id: string }) {
   const isNew = id === 'new';
-  const existing = useFetch<{ product: Record<string, any> }>(isNew ? null : `/api/admin/products/${id}`);
+  const existing = useFetch<{ product: ApiProduct }>(isNew ? null : `/api/admin/products/${id}`);
   const cats = useFetch<{ categories: Cat[] }>('/api/admin/categories').data?.categories ?? [];
   const [form, setForm] = useState<Form | null>(isNew ? EMPTY : null);
   const [saving, setSaving] = useState(false);
@@ -84,8 +92,8 @@ export function ProductEditor({ id }: { id: string }) {
       badge: p.badge ?? '', categoryId: p.categoryId ?? '', material: p.material, dimensions: p.dimensions, weight: p.weight,
       careInstructions: p.careInstructions.join('\n'), highlights: p.highlights.join('\n'), rating: String(p.rating), reviewCount: String(p.reviewCount),
       featured: p.featured, status: p.status,
-      images: p.images.map((i: Img) => ({ id: i.id, url: i.url, publicId: i.publicId, alt: i.alt, width: i.width, height: i.height })),
-      variants: p.variants.map((v: Variant) => ({ id: v.id, colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, stock: v.stock, baseStock: v.stock, isActive: v.isActive })),
+      images: p.images.map((i) => ({ id: i.id, url: i.url, publicId: i.publicId, alt: i.alt, width: i.width, height: i.height })),
+      variants: p.variants.map((v) => ({ id: v.id, colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, stock: v.stock, baseStock: v.stock, isActive: v.isActive })),
     });
   }
   if (existing.error) return <div className="adm-err">{existing.error}</div>;

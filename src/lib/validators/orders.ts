@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '@/db/schema';
+import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '@/lib/constants';
 import { config } from '@/lib/config';
 import { email, pageQuery, phone, pincode, trimmed, uuid } from './common';
 import { couponCode } from './marketing';

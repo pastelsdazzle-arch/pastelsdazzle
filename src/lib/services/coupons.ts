@@ -1,15 +1,12 @@
 import 'server-only';
-import { and, count, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
-import { db, type Tx } from '@/db/client';
-import { couponRedemptions, coupons, productVariants, products } from '@/db/schema';
+import type { Coupon } from '@prisma/client';
+import { type Db, lockRow, prisma, Prisma, type Tx } from '@/lib/db';
 import type { AdminIdentity } from '@/lib/auth/guard';
 import { config } from '@/lib/config';
 import { ApiError, notFound } from '@/lib/http';
-import { escapeLike, isUniqueViolation, pageParams } from '@/lib/utils';
+import { escapeLike, isRecordNotFound, isUniqueViolation, pageParams } from '@/lib/utils';
 import type { CouponInput } from '@/lib/validators/marketing';
 import { audit } from './audit';
-
-type Coupon = typeof coupons.$inferSelect;
 
 const INVALID = 'This coupon code is invalid or no longer available';
 const bad = (message: string, code = 'coupon_invalid') => new ApiError(422, message, code);
@@ -48,13 +45,9 @@ export function orderTotals(subtotal: number, applied?: Applied | null) {
   return { subtotal, discount, shippingFee, total: subtotal - discount + shippingFee };
 }
 
-async function redeemedBy(conn: Pick<Tx, 'select'>, couponId: string, email?: string) {
+async function redeemedBy(conn: Db, couponId: string, email?: string) {
   if (!email) return 0;
-  const [r] = await conn
-    .select({ n: count() })
-    .from(couponRedemptions)
-    .where(and(eq(couponRedemptions.couponId, couponId), eq(couponRedemptions.email, email)));
-  return r?.n ?? 0;
+  return conn.couponRedemption.count({ where: { couponId, email } });
 }
 
 /**
@@ -62,81 +55,80 @@ async function redeemedBy(conn: Pick<Tx, 'select'>, couponId: string, email?: st
  * concurrent checkouts), validates it and returns the discount. Record it with `recordRedemption`.
  */
 export async function lockAndApplyCoupon(tx: Tx, code: string, subtotal: number, email: string): Promise<Applied> {
-  const [c] = await tx.select().from(coupons).where(eq(coupons.code, code)).for('update').limit(1);
-  if (!c) throw bad(INVALID);
+  const found = await tx.coupon.findUnique({ where: { code }, select: { id: true } });
+  if (!found) throw bad(INVALID);
+  await lockRow(tx, 'coupons', found.id);
+  const c = await tx.coupon.findUniqueOrThrow({ where: { id: found.id } });
   return evaluateCoupon(c, subtotal, await redeemedBy(tx, c.id, email));
 }
 
 export async function recordRedemption(tx: Tx, applied: Applied, orderId: string, email: string) {
-  await tx.insert(couponRedemptions).values({ couponId: applied.couponId, orderId, email, discount: applied.discount });
-  await tx.update(coupons).set({ usedCount: sql`${coupons.usedCount} + 1` }).where(eq(coupons.id, applied.couponId));
+  await tx.couponRedemption.create({ data: { couponId: applied.couponId, orderId, email, discount: applied.discount } });
+  await tx.coupon.update({ where: { id: applied.couponId }, data: { usedCount: { increment: 1 } } });
 }
 
 /** Gives the use back when an order is cancelled/expired. Idempotent (redemption row is deleted once). */
 export async function releaseRedemption(tx: Tx, orderId: string) {
-  const [r] = await tx.delete(couponRedemptions).where(eq(couponRedemptions.orderId, orderId)).returning();
-  if (r) {
-    await tx
-      .update(coupons)
-      .set({ usedCount: sql`greatest(${coupons.usedCount} - 1, 0)` })
-      .where(eq(coupons.id, r.couponId));
-  }
+  const r = await tx.couponRedemption.findUnique({ where: { orderId } });
+  if (!r) return;
+  await tx.couponRedemption.delete({ where: { id: r.id } });
+  await tx.$executeRaw`UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id = ${r.couponId}::uuid`;
 }
 
 /** Public "apply coupon" preview: prices the cart from the database, never from client numbers. */
 export async function previewCoupon(code: string, items: { variantId: string; quantity: number }[], email?: string) {
   const ids = [...new Set(items.map((i) => i.variantId))];
-  const rows = await db
-    .select({ id: productVariants.id, price: products.price, active: productVariants.isActive, status: products.status })
-    .from(productVariants)
-    .innerJoin(products, eq(products.id, productVariants.productId))
-    .where(inArray(productVariants.id, ids));
+  const rows = await prisma.productVariant.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, isActive: true, product: { select: { price: true, status: true } } },
+  });
   const qty = new Map<string, number>();
   for (const i of items) qty.set(i.variantId, (qty.get(i.variantId) ?? 0) + i.quantity);
   let subtotal = 0;
-  for (const r of rows) if (r.active && r.status === 'active') subtotal += r.price * Math.min(qty.get(r.id) ?? 0, config.maxQtyPerLine);
+  for (const r of rows) {
+    if (r.isActive && r.product.status === 'active') subtotal += r.product.price * Math.min(qty.get(r.id) ?? 0, config.maxQtyPerLine);
+  }
 
-  const [c] = await db.select().from(coupons).where(eq(coupons.code, code)).limit(1);
+  const c = await prisma.coupon.findUnique({ where: { code } });
   if (!c) throw bad(INVALID);
-  const applied = evaluateCoupon(c, subtotal, await redeemedBy(db, c.id, email));
+  const applied = evaluateCoupon(c, subtotal, await redeemedBy(prisma, c.id, email));
   return { code: applied.code, description: c.description, ...orderTotals(subtotal, applied), freeShipping: applied.freeShipping };
 }
 
 /* ───────────────────────── admin ───────────────────────── */
 
 function dbError(e: unknown): never {
-  if (isUniqueViolation(e, 'coupons_code_uq')) throw new ApiError(409, 'A coupon with that code already exists', 'conflict');
+  if (isUniqueViolation(e, 'coupons_code_uq', 'code')) throw new ApiError(409, 'A coupon with that code already exists', 'conflict');
+  if (isRecordNotFound(e)) throw notFound('Coupon not found');
   throw e;
 }
 
 export async function listCoupons(q: { page?: number; perPage?: number; q?: string; status?: 'active' | 'inactive' | 'expired' }) {
   const { page, perPage, offset } = pageParams(q.page, q.perPage, 100);
-  const conds: (SQL | undefined)[] = [];
-  if (q.q) conds.push(ilike(coupons.code, `%${escapeLike(q.q.toUpperCase())}%`));
-  if (q.status === 'active') conds.push(and(eq(coupons.isActive, true), sql`(${coupons.expiresAt} is null or ${coupons.expiresAt} > now())`));
-  if (q.status === 'inactive') conds.push(eq(coupons.isActive, false));
-  if (q.status === 'expired') conds.push(sql`${coupons.expiresAt} <= now()`);
-  const where = and(...conds);
-  const [items, [{ n }]] = await Promise.all([
-    db.select().from(coupons).where(where).orderBy(desc(coupons.createdAt)).limit(perPage).offset(offset),
-    db.select({ n: count() }).from(coupons).where(where),
+  const now = new Date();
+  const and: Prisma.CouponWhereInput[] = [];
+  if (q.q) and.push({ code: { contains: escapeLike(q.q.toUpperCase()), mode: 'insensitive' } });
+  if (q.status === 'active') and.push({ isActive: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] });
+  if (q.status === 'inactive') and.push({ isActive: false });
+  if (q.status === 'expired') and.push({ expiresAt: { lte: now } });
+  const where: Prisma.CouponWhereInput = { AND: and };
+  const [items, total] = await Promise.all([
+    prisma.coupon.findMany({ where, orderBy: { createdAt: 'desc' }, take: perPage, skip: offset }),
+    prisma.coupon.count({ where }),
   ]);
-  return { items, page, perPage, total: n };
+  return { items, page, perPage, total };
 }
 
 export async function getCoupon(id: string) {
-  const [c] = await db.select().from(coupons).where(eq(coupons.id, id)).limit(1);
+  const c = await prisma.coupon.findUnique({ where: { id } });
   if (!c) throw notFound('Coupon not found');
-  const [agg] = await db
-    .select({ n: count(), saved: sql<number>`coalesce(sum(${couponRedemptions.discount}), 0)::float8` })
-    .from(couponRedemptions)
-    .where(eq(couponRedemptions.couponId, id));
-  return { ...c, redemptions: agg?.n ?? 0, totalDiscount: Number(agg?.saved ?? 0) };
+  const agg = await prisma.couponRedemption.aggregate({ where: { couponId: id }, _count: true, _sum: { discount: true } });
+  return { ...c, redemptions: agg._count, totalDiscount: Number(agg._sum.discount ?? 0) };
 }
 
 export async function createCoupon(input: CouponInput, admin: AdminIdentity) {
   try {
-    const [c] = await db.insert(coupons).values(input).returning();
+    const c = await prisma.coupon.create({ data: input });
     await audit(admin, 'coupon.create', 'coupon', c.id, { code: c.code });
     return c;
   } catch (e) {
@@ -146,8 +138,7 @@ export async function createCoupon(input: CouponInput, admin: AdminIdentity) {
 
 export async function updateCoupon(id: string, input: CouponInput, admin: AdminIdentity) {
   try {
-    const [c] = await db.update(coupons).set({ ...input, updatedAt: new Date() }).where(eq(coupons.id, id)).returning();
-    if (!c) throw notFound('Coupon not found');
+    const c = await prisma.coupon.update({ where: { id }, data: { ...input, updatedAt: new Date() } });
     await audit(admin, 'coupon.update', 'coupon', id, { code: c.code });
     return c;
   } catch (e) {
@@ -156,7 +147,10 @@ export async function updateCoupon(id: string, input: CouponInput, admin: AdminI
 }
 
 export async function deleteCoupon(id: string, admin: AdminIdentity) {
-  const [c] = await db.delete(coupons).where(eq(coupons.id, id)).returning({ code: coupons.code });
-  if (!c) throw notFound('Coupon not found');
-  await audit(admin, 'coupon.delete', 'coupon', id, { code: c.code });
+  try {
+    const c = await prisma.coupon.delete({ where: { id }, select: { code: true } });
+    await audit(admin, 'coupon.delete', 'coupon', id, { code: c.code });
+  } catch (e) {
+    dbError(e);
+  }
 }

@@ -13,5 +13,5 @@ export const GET = publicApi(
     if (!order) throw notFound('We could not find an order with those details');
     return json({ order });
   },
-  { limit: { name: 'track', max: 10, windowSec: 10 * 60, failOpen: false } }
+  { limit: { name: 'track', max: 10, windowSec: 10 * 60, failOpen: false, store: 'db' } }
 );

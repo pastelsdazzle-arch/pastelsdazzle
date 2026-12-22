@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRODUCT_STATUSES } from '@/db/schema';
+import { PRODUCT_STATUSES } from '@/lib/constants';
 import { emptyToUndef, imageRef, pageQuery, trimmed, uuid } from './common';
 
 const slug = z

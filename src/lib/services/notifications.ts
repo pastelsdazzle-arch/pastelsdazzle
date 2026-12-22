@@ -1,8 +1,7 @@
 import 'server-only';
-import { asc, eq } from 'drizzle-orm';
-import { db } from '@/db/client';
-import { orderItems, orders } from '@/db/schema';
+import { prisma } from '@/lib/db';
 import { config } from '@/lib/config';
+import type { ShippingAddress } from '@/lib/constants';
 import { formatPrice } from '@/lib/format';
 import { sendEmail } from '@/lib/integrations/brevo';
 import { formatOrderNumber } from '@/lib/utils';
@@ -42,9 +41,10 @@ const COPY: Record<OrderEmailKind, { subject: (n: string) => string; heading: st
 
 /** Loads the order and sends the matching transactional email (no-op until Brevo is configured). */
 export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
-  const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { name: 'asc' } } } });
   if (!order) return;
-  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId)).orderBy(asc(orderItems.name));
+  const items = order.items;
+  const address = order.shippingAddress as unknown as ShippingAddress;
   const number = formatOrderNumber(order.number);
   const copy = COPY[kind];
 
@@ -68,7 +68,7 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
   <h1 style="font-weight:400;font-size:22px;color:#8C4A3B;margin:0 0 4px">Pastels Dazzle</h1>
   <div style="background:#fff;padding:28px;border:1px solid #EFE0D6">
     <h2 style="margin:0 0 8px;font-size:20px">${copy.heading}</h2>
-    <p style="margin:0 0 16px;color:#6B5650">Hi ${esc(order.shippingAddress.name)}, ${copy.body}</p>
+    <p style="margin:0 0 16px;color:#6B5650">Hi ${esc(address.name)}, ${copy.body}</p>
     <p style="margin:0 0 8px"><b>Order ${number}</b></p>
     <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}
       <tr><td style="padding:6px 0;border-top:1px solid #EFE0D6">Shipping</td><td style="padding:6px 0;border-top:1px solid #EFE0D6;text-align:right">${order.shippingFee ? formatPrice(order.shippingFee) : 'Free'}</td></tr>
@@ -80,7 +80,7 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
 </div></body></html>`;
 
   await sendEmail({
-    to: { email: order.email, name: order.shippingAddress.name },
+    to: { email: order.email, name: address.name },
     subject: copy.subject(number),
     html,
     tags: [`order-${kind}`],

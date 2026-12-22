@@ -11,7 +11,7 @@ export const GET = publicApi<{ pin: string }>(
     if (!/^[1-9]\d{5}$/.test(params.pin)) throw badRequest('Enter a valid 6-digit pincode');
     return json(
       { pincode: params.pin, serviceable: true, minDays: config.deliveryDaysMin, maxDays: config.deliveryDaysMax },
-      { headers: { 'cache-control': 'public, s-maxage=3600' } }
+      { headers: { 'cache-control': 'public, s-maxage=86400, stale-while-revalidate=604800' } }
     );
   },
   { limit: { name: 'pincode', max: 60, windowSec: 60 } }

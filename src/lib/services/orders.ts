@@ -1,21 +1,11 @@
 import 'server-only';
-import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm';
-import { db, type Tx } from '@/db/client';
-import { col } from '@/db/qualify';
-import {
-  customerAddresses,
-  customers,
-  orderEvents,
-  orderItems,
-  orders,
-  productImages,
-  productVariants,
-  products,
-  type OrderStatus,
-} from '@/db/schema';
+import type { Order } from '@prisma/client';
+import { lockRow, prisma, Prisma, transaction, type Tx } from '@/lib/db';
 import type { AdminIdentity } from '@/lib/auth/guard';
 import { runAfter } from '@/lib/after';
+import { bustCatalog } from '@/lib/cache';
 import { config, razorpayConfigured } from '@/lib/config';
+import type { OrderStatus } from '@/lib/constants';
 import { ApiError, conflict, forbidden, notFound } from '@/lib/http';
 import { createRazorpayOrder, refundRazorpayPayment } from '@/lib/integrations/razorpay';
 import { formatOrderNumber, isUniqueViolation } from '@/lib/utils';
@@ -39,40 +29,31 @@ export const canTransition = (from: OrderStatus, to: OrderStatus) => TRANSITIONS
 
 export const computeTotals = orderTotals;
 
-const actorLabel = (a: Pick<AdminIdentity, 'email'> | 'system' | 'customer') =>
-  typeof a === 'string' ? a : `admin:${a.email}`;
+type Actor = Pick<AdminIdentity, 'email'> | 'system' | 'customer';
+const actorLabel = (a: Actor) => (typeof a === 'string' ? a : `admin:${a.email}`);
 
 async function addEvent(
   tx: Tx,
   orderId: string,
   e: { type: string; from?: string | null; to?: string | null; note?: string; actor: string }
 ) {
-  await tx.insert(orderEvents).values({
-    orderId,
-    type: e.type,
-    fromStatus: e.from ?? null,
-    toStatus: e.to ?? null,
-    note: e.note ?? '',
-    actor: e.actor,
+  await tx.orderEvent.create({
+    data: { orderId, type: e.type, fromStatus: e.from ?? null, toStatus: e.to ?? null, note: e.note ?? '', actor: e.actor },
   });
 }
 
 const email = (orderId: string, kind: OrderEmailKind) => runAfter(() => sendOrderEmail(orderId, kind));
 
-async function lockOrder(tx: Tx, id: string) {
-  const [o] = await tx.select().from(orders).where(eq(orders.id, id)).for('update').limit(1);
-  if (!o) throw notFound('Order not found');
-  return o;
+async function lockOrder(tx: Tx, id: string): Promise<Order> {
+  if (!(await lockRow(tx, 'orders', id))) throw notFound('Order not found');
+  return tx.order.findUniqueOrThrow({ where: { id } });
 }
 
 async function restock(tx: Tx, orderId: string) {
-  const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  const items = await tx.orderItem.findMany({ where: { orderId }, select: { variantId: true, quantity: true } });
   for (const it of items) {
     if (!it.variantId) continue;
-    await tx
-      .update(productVariants)
-      .set({ stock: sql`${productVariants.stock} + ${it.quantity}` })
-      .where(eq(productVariants.id, it.variantId));
+    await tx.productVariant.updateMany({ where: { id: it.variantId }, data: { stock: { increment: it.quantity } } });
   }
 }
 
@@ -96,7 +77,7 @@ export interface CheckoutResult {
   razorpay?: { keyId: string; orderId: string; amount: number; currency: string };
 }
 
-function toResult(o: typeof orders.$inferSelect): CheckoutResult {
+function toResult(o: Order): CheckoutResult {
   return {
     order: {
       id: o.id,
@@ -129,7 +110,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
 
   const key = opts.idempotencyKey?.trim() || null;
   if (key) {
-    const [existing] = await db.select().from(orders).where(eq(orders.idempotencyKey, key)).limit(1);
+    const existing = await prisma.order.findUnique({ where: { idempotencyKey: key } });
     if (existing) return toResult(existing);
   }
 
@@ -138,26 +119,25 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
   for (const l of input.items) wanted.set(l.variantId, Math.min(config.maxQtyPerLine, (wanted.get(l.variantId) ?? 0) + l.quantity));
   const variantIds = [...wanted.keys()].sort();
 
-  let created: typeof orders.$inferSelect;
+  let created: Order;
   try {
-    created = await db.transaction(async (tx) => {
-      const rows = await tx
-        .select({
-          v: productVariants,
-          p: products,
-          image: sql<string | null>`(select i.url from ${productImages} i where i.product_id = ${col(products.id)} order by i.is_primary desc, i.sort_order asc limit 1)`,
-        })
-        .from(productVariants)
-        .innerJoin(products, eq(products.id, productVariants.productId))
-        .where(inArray(productVariants.id, variantIds));
+    created = await transaction(async (tx) => {
+      const rows = await tx.productVariant.findMany({
+        where: { id: { in: variantIds } },
+        include: {
+          product: {
+            include: { images: { select: { url: true }, orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 } },
+          },
+        },
+      });
 
       const lines = variantIds.map((id) => {
-        const r = rows.find((x) => x.v.id === id);
-        if (!r || !r.v.isActive || r.p.status !== 'active') {
+        const v = rows.find((x) => x.id === id);
+        if (!v || !v.isActive || v.product.status !== 'active') {
           throw conflict('An item in your cart is no longer available', { variantId: id });
         }
         const quantity = wanted.get(id)!;
-        return { ...r, quantity, lineTotal: r.p.price * quantity };
+        return { v, p: v.product, image: v.product.images[0]?.url ?? null, quantity, lineTotal: v.product.price * quantity };
       });
 
       const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
@@ -168,24 +148,20 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
         throw new ApiError(400, 'Cash on Delivery is not available for orders of this value. Please pay online.', 'cod_limit');
       }
 
-      const [customer] = await tx
-        .insert(customers)
-        .values({ email: customerEmail, name: input.customer.name, phone: input.customer.phone })
-        .onConflictDoUpdate({
-          target: customers.email,
-          set: { name: input.customer.name, phone: input.customer.phone, updatedAt: new Date() },
-        })
-        .returning();
+      const customer = await tx.customer.upsert({
+        where: { email: customerEmail },
+        create: { email: customerEmail, name: input.customer.name, phone: input.customer.phone },
+        update: { name: input.customer.name, phone: input.customer.phone, updatedAt: new Date() },
+      });
       if (customer.isBlocked) throw forbidden('We are unable to process this order');
 
-      // Atomic, race-free stock reservation.
+      // Atomic, race-free stock reservation: the row only changes if enough stock is left.
       for (const l of lines) {
-        const res = await tx
-          .update(productVariants)
-          .set({ stock: sql`${productVariants.stock} - ${l.quantity}` })
-          .where(and(eq(productVariants.id, l.v.id), sql`${productVariants.stock} >= ${l.quantity}`))
-          .returning({ id: productVariants.id });
-        if (!res.length) {
+        const res = await tx.productVariant.updateMany({
+          where: { id: l.v.id, stock: { gte: l.quantity } },
+          data: { stock: { decrement: l.quantity } },
+        });
+        if (res.count === 0) {
           const left = Math.max(0, l.v.stock);
           throw conflict(
             left === 0 ? `${l.p.name} (${l.v.colorName}) is out of stock` : `Only ${left} of ${l.p.name} (${l.v.colorName}) left`,
@@ -195,9 +171,8 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       }
 
       const isCod = input.paymentMethod === 'cod';
-      const [order] = await tx
-        .insert(orders)
-        .values({
+      const order = await tx.order.create({
+        data: {
           customerId: customer.id,
           email: customerEmail,
           phone: input.customer.phone,
@@ -211,17 +186,17 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
           couponId: applied?.couponId ?? null,
           couponCode: applied?.code ?? null,
           total: totals.total,
-          shippingAddress: input.shippingAddress,
+          shippingAddress: input.shippingAddress as unknown as Prisma.InputJsonValue,
           customerNote: input.note,
           idempotencyKey: key,
           expiresAt: isCod ? null : new Date(Date.now() + config.pendingOrderTtlMinutes * 60_000),
-        })
-        .returning();
+        },
+      });
 
       if (applied) await recordRedemption(tx, applied, order.id, customerEmail);
 
-      await tx.insert(orderItems).values(
-        lines.map((l) => ({
+      await tx.orderItem.createMany({
+        data: lines.map((l) => ({
           orderId: order.id,
           productId: l.p.id,
           variantId: l.v.id,
@@ -232,28 +207,18 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
           unitPrice: l.p.price,
           quantity: l.quantity,
           lineTotal: l.lineTotal,
-        }))
-      );
+        })),
+      });
 
-      // Remember the address for the customer (deduplicated).
+      // Remember the address for the customer (deduplicated, at most 10).
       const a = input.shippingAddress;
-      const [dup] = await tx
-        .select({ id: customerAddresses.id })
-        .from(customerAddresses)
-        .where(
-          and(
-            eq(customerAddresses.customerId, customer.id),
-            eq(customerAddresses.line1, a.line1),
-            eq(customerAddresses.pincode, a.pincode)
-          )
-        )
-        .limit(1);
+      const dup = await tx.customerAddress.findFirst({
+        where: { customerId: customer.id, line1: a.line1, pincode: a.pincode },
+        select: { id: true },
+      });
       if (!dup) {
-        const [{ n }] = await tx
-          .select({ n: sql<number>`count(*)::int` })
-          .from(customerAddresses)
-          .where(eq(customerAddresses.customerId, customer.id));
-        if (n < 10) await tx.insert(customerAddresses).values({ customerId: customer.id, ...a, isDefault: n === 0 });
+        const n = await tx.customerAddress.count({ where: { customerId: customer.id } });
+        if (n < 10) await tx.customerAddress.create({ data: { customerId: customer.id, ...a, isDefault: n === 0 } });
       }
 
       await addEvent(tx, order.id, {
@@ -265,12 +230,15 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       return order;
     });
   } catch (e) {
-    if (key && isUniqueViolation(e, 'orders_idempotency_uq')) {
-      const [existing] = await db.select().from(orders).where(eq(orders.idempotencyKey, key)).limit(1);
+    if (key && isUniqueViolation(e, 'orders_idempotency_uq', 'idempotency_key', 'idempotencyKey')) {
+      const existing = await prisma.order.findUnique({ where: { idempotencyKey: key } });
       if (existing) return toResult(existing);
     }
     throw e;
   }
+
+  // Stock changed: let the cached storefront pick up "sold out" / "only N left".
+  bustCatalog();
 
   if (created.paymentMethod === 'cod') {
     email(created.id, 'confirmed');
@@ -284,7 +252,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       currency: created.currency,
       receipt: formatOrderNumber(created.number),
     });
-    const [updated] = await db.update(orders).set({ razorpayOrderId: rp.id }).where(eq(orders.id, created.id)).returning();
+    const updated = await prisma.order.update({ where: { id: created.id }, data: { razorpayOrderId: rp.id } });
     return toResult(updated);
   } catch (e) {
     await cancelOrder(created.id, 'system', 'Could not create payment session').catch(() => {});
@@ -299,40 +267,35 @@ export type PaymentRef = { orderId: string } | { razorpayOrderId: string };
 export async function markOrderPaid(
   ref: PaymentRef,
   paymentId: string,
-  actor: Pick<AdminIdentity, 'email'> | 'system' | 'customer',
+  actor: Actor,
   note = ''
-): Promise<{ order: typeof orders.$inferSelect; changed: boolean }> {
-  const result = await db.transaction(async (tx) => {
-    const [found] = await tx
-      .select({ id: orders.id })
-      .from(orders)
-      .where('orderId' in ref ? eq(orders.id, ref.orderId) : eq(orders.razorpayOrderId, ref.razorpayOrderId))
-      .limit(1);
+): Promise<{ order: Order; changed: boolean }> {
+  const result = await transaction(async (tx) => {
+    const found = await tx.order.findFirst({
+      where: 'orderId' in ref ? { id: ref.orderId } : { razorpayOrderId: ref.razorpayOrderId },
+      select: { id: true },
+    });
     if (!found) throw notFound('Order not found');
     const o = await lockOrder(tx, found.id);
     if (o.paymentStatus === 'paid') return { order: o, changed: false, confirmed: false };
 
     const wasPending = o.status === 'pending';
-    const [updated] = await tx
-      .update(orders)
-      .set({
+    const updated = await tx.order.update({
+      where: { id: o.id },
+      data: {
         paymentStatus: 'paid',
         razorpayPaymentId: paymentId || o.razorpayPaymentId,
         paidAt: new Date(),
         expiresAt: null,
         status: wasPending ? 'confirmed' : o.status,
         updatedAt: new Date(),
-      })
-      .where(eq(orders.id, o.id))
-      .returning();
+      },
+    });
     await addEvent(tx, o.id, {
       type: 'payment_received',
       from: o.status,
       to: updated.status,
-      note:
-        o.status === 'cancelled'
-          ? 'Payment received AFTER the order was cancelled — refund required'
-          : note || 'Payment received',
+      note: o.status === 'cancelled' ? 'Payment received AFTER the order was cancelled — refund required' : note || 'Payment received',
       actor: actorLabel(actor),
     });
     return { order: updated, changed: true, confirmed: wasPending };
@@ -342,35 +305,30 @@ export async function markOrderPaid(
 }
 
 export async function markPaymentFailed(razorpayOrderId: string, reason: string) {
-  await db.transaction(async (tx) => {
-    const [found] = await tx.select({ id: orders.id }).from(orders).where(eq(orders.razorpayOrderId, razorpayOrderId)).limit(1);
+  await transaction(async (tx) => {
+    const found = await tx.order.findUnique({ where: { razorpayOrderId }, select: { id: true } });
     if (!found) return;
     const o = await lockOrder(tx, found.id);
     if (o.paymentStatus !== 'pending') return;
-    await tx.update(orders).set({ paymentStatus: 'failed', updatedAt: new Date() }).where(eq(orders.id, o.id));
+    await tx.order.update({ where: { id: o.id }, data: { paymentStatus: 'failed', updatedAt: new Date() } });
     await addEvent(tx, o.id, { type: 'payment_failed', note: reason.slice(0, 300), actor: 'system' });
   });
 }
 
 /* ───────────────────────── fulfilment ───────────────────────── */
 
-export async function cancelOrder(
-  orderId: string,
-  actor: Pick<AdminIdentity, 'email'> | 'system' | 'customer',
-  note = ''
-) {
-  const updated = await db.transaction(async (tx) => {
+export async function cancelOrder(orderId: string, actor: Actor, note = '') {
+  const updated = await transaction(async (tx) => {
     const o = await lockOrder(tx, orderId);
     if (!canTransition(o.status as OrderStatus, 'cancelled')) {
       throw conflict(`A ${o.status} order cannot be cancelled`);
     }
     if (!o.stockReleased) await restock(tx, o.id);
     await releaseRedemption(tx, o.id);
-    const [u] = await tx
-      .update(orders)
-      .set({ status: 'cancelled', stockReleased: true, cancelledAt: new Date(), expiresAt: null, updatedAt: new Date() })
-      .where(eq(orders.id, o.id))
-      .returning();
+    const u = await tx.order.update({
+      where: { id: o.id },
+      data: { status: 'cancelled', stockReleased: true, cancelledAt: new Date(), expiresAt: null, updatedAt: new Date() },
+    });
     await addEvent(tx, o.id, {
       type: 'status_changed',
       from: o.status,
@@ -380,6 +338,7 @@ export async function cancelOrder(
     });
     return u;
   });
+  bustCatalog(); // stock went back on sale
   if (actor !== 'system') email(orderId, 'cancelled');
   return updated;
 }
@@ -390,7 +349,7 @@ export async function advanceOrder(
   admin: AdminIdentity,
   data: { carrier?: string; trackingNumber?: string; trackingUrl?: string; note?: string } = {}
 ) {
-  const updated = await db.transaction(async (tx) => {
+  const updated = await transaction(async (tx) => {
     const o = await lockOrder(tx, orderId);
     if (!canTransition(o.status as OrderStatus, to)) {
       throw conflict(`Cannot move a ${o.status} order to ${to}`);
@@ -399,7 +358,7 @@ export async function advanceOrder(
       throw conflict('This order has not been paid yet');
     }
     const now = new Date();
-    const patch: Partial<typeof orders.$inferInsert> = { status: to, updatedAt: now };
+    const patch: Prisma.OrderUpdateInput = { status: to, updatedAt: now };
     if (to === 'shipped') {
       patch.shippedAt = now;
       if (data.carrier !== undefined) patch.carrier = data.carrier || null;
@@ -413,14 +372,12 @@ export async function advanceOrder(
         patch.paidAt = now;
       }
     }
-    const [u] = await tx.update(orders).set(patch).where(eq(orders.id, o.id)).returning();
+    const u = await tx.order.update({ where: { id: o.id }, data: patch });
     await addEvent(tx, o.id, {
       type: 'status_changed',
       from: o.status,
       to,
-      note: [data.note, to === 'shipped' && data.trackingNumber ? `Tracking ${data.trackingNumber}` : '']
-        .filter(Boolean)
-        .join(' · '),
+      note: [data.note, to === 'shipped' && data.trackingNumber ? `Tracking ${data.trackingNumber}` : ''].filter(Boolean).join(' · '),
       actor: actorLabel(admin),
     });
     return u;
@@ -432,7 +389,7 @@ export async function advanceOrder(
 
 /** Collect payment manually (e.g. UPI/bank transfer, or COD settled before delivery). */
 export async function adminMarkPaid(orderId: string, admin: AdminIdentity, note: string) {
-  const [o] = await db.select({ status: orders.status, paymentStatus: orders.paymentStatus }).from(orders).where(eq(orders.id, orderId)).limit(1);
+  const o = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, paymentStatus: true } });
   if (!o) throw notFound('Order not found');
   if (o.status === 'cancelled') throw conflict('Cannot mark a cancelled order as paid');
   if (o.paymentStatus === 'paid') throw conflict('Order is already paid');
@@ -440,7 +397,7 @@ export async function adminMarkPaid(orderId: string, admin: AdminIdentity, note:
 }
 
 export async function refundOrder(orderId: string, admin: AdminIdentity, note = '') {
-  const updated = await db.transaction(async (tx) => {
+  const updated = await transaction(async (tx) => {
     const o = await lockOrder(tx, orderId);
     if (o.paymentStatus !== 'paid') throw conflict('Only paid orders can be refunded');
     if (!['cancelled', 'delivered', 'shipped'].includes(o.status)) {
@@ -458,11 +415,10 @@ export async function refundOrder(orderId: string, admin: AdminIdentity, note = 
     } else {
       detail = `${note} Refunded manually (${o.paymentMethod === 'cod' ? 'COD' : 'offline'})`.trim();
     }
-    const [u] = await tx
-      .update(orders)
-      .set({ paymentStatus: 'refunded', razorpayRefundId: refundId, updatedAt: new Date() })
-      .where(eq(orders.id, o.id))
-      .returning();
+    const u = await tx.order.update({
+      where: { id: o.id },
+      data: { paymentStatus: 'refunded', razorpayRefundId: refundId, updatedAt: new Date() },
+    });
     await addEvent(tx, o.id, { type: 'refunded', note: detail, actor: actorLabel(admin) });
     return u;
   });
@@ -472,15 +428,12 @@ export async function refundOrder(orderId: string, admin: AdminIdentity, note = 
 
 /** Records a refund performed on the provider side (Razorpay webhook). */
 export async function markRefundedByProvider(razorpayPaymentId: string, refundId: string) {
-  await db.transaction(async (tx) => {
-    const [found] = await tx.select({ id: orders.id }).from(orders).where(eq(orders.razorpayPaymentId, razorpayPaymentId)).limit(1);
+  await transaction(async (tx) => {
+    const found = await tx.order.findFirst({ where: { razorpayPaymentId }, select: { id: true } });
     if (!found) return;
     const o = await lockOrder(tx, found.id);
     if (o.paymentStatus === 'refunded') return;
-    await tx
-      .update(orders)
-      .set({ paymentStatus: 'refunded', razorpayRefundId: refundId, updatedAt: new Date() })
-      .where(eq(orders.id, o.id));
+    await tx.order.update({ where: { id: o.id }, data: { paymentStatus: 'refunded', razorpayRefundId: refundId, updatedAt: new Date() } });
     await addEvent(tx, o.id, { type: 'refunded', note: `Razorpay refund ${refundId}`, actor: 'system' });
   });
 }
@@ -506,10 +459,12 @@ export async function applyOrderAction(orderId: string, action: OrderAction, adm
     case 'refund':
       result = await refundOrder(orderId, admin, action.note);
       break;
-    case 'note':
-      await db.update(orders).set({ adminNote: action.adminNote, updatedAt: new Date() }).where(eq(orders.id, orderId));
+    case 'note': {
+      const r = await prisma.order.updateMany({ where: { id: orderId }, data: { adminNote: action.adminNote, updatedAt: new Date() } });
+      if (!r.count) throw notFound('Order not found');
       result = { ok: true };
       break;
+    }
   }
   await audit(admin, `order.${action.action}`, 'order', orderId, action.action === 'note' ? undefined : { ...action });
   return result;
@@ -519,19 +474,17 @@ export async function applyOrderAction(orderId: string, action: OrderAction, adm
 
 /** Cancels unpaid online orders past their payment window and returns their stock. Safe to call often. */
 export async function expirePendingOrders(limit = 50): Promise<number> {
-  const due = await db
-    .select({ id: orders.id })
-    .from(orders)
-    .where(
-      and(
-        eq(orders.status, 'pending'),
-        eq(orders.paymentMethod, 'razorpay'),
-        inArray(orders.paymentStatus, ['pending', 'failed']),
-        lt(orders.expiresAt, new Date())
-      )
-    )
-    .orderBy(asc(orders.expiresAt))
-    .limit(limit);
+  const due = await prisma.order.findMany({
+    where: {
+      status: 'pending',
+      paymentMethod: 'razorpay',
+      paymentStatus: { in: ['pending', 'failed'] },
+      expiresAt: { lt: new Date() },
+    },
+    orderBy: { expiresAt: 'asc' },
+    take: limit,
+    select: { id: true },
+  });
   let n = 0;
   for (const { id } of due) {
     try {

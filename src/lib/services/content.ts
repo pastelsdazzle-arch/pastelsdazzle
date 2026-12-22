@@ -1,8 +1,7 @@
 import 'server-only';
-import { unstable_cache, revalidateTag } from 'next/cache';
-import { asc, count, desc, eq } from 'drizzle-orm';
-import { db } from '@/db/client';
-import { products, reels, testimonials } from '@/db/schema';
+import { unstable_cache } from 'next/cache';
+import { prisma } from '@/lib/db';
+import { expireTag } from '@/lib/cache';
 import type { AdminIdentity } from '@/lib/auth/guard';
 import { runAfter } from '@/lib/after';
 import { ApiError, notFound } from '@/lib/http';
@@ -12,13 +11,7 @@ import { audit } from './audit';
 
 export const CONTENT_TAG = 'content';
 
-function bustContent() {
-  try {
-    revalidateTag(CONTENT_TAG);
-  } catch {
-    /* outside a Next runtime */
-  }
-}
+const bustContent = () => expireTag(CONTENT_TAG);
 
 const badImage = (url: string) => new ApiError(422, 'Image must be uploaded through the admin uploader', 'invalid_image', { url });
 
@@ -47,12 +40,11 @@ export interface PublicReel {
 }
 
 async function loadTestimonials(): Promise<PublicTestimonial[]> {
-  const rows = await db
-    .select()
-    .from(testimonials)
-    .where(eq(testimonials.isActive, true))
-    .orderBy(asc(testimonials.sortOrder), desc(testimonials.createdAt))
-    .limit(30);
+  const rows = await prisma.testimonial.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    take: 30,
+  });
   return rows.map((t) => ({
     id: t.id,
     name: t.name,
@@ -66,14 +58,13 @@ async function loadTestimonials(): Promise<PublicTestimonial[]> {
 }
 
 async function loadReels(): Promise<PublicReel[]> {
-  const rows = await db
-    .select({ r: reels, slug: products.slug, status: products.status })
-    .from(reels)
-    .leftJoin(products, eq(products.id, reels.productId))
-    .where(eq(reels.isActive, true))
-    .orderBy(asc(reels.sortOrder), desc(reels.createdAt))
-    .limit(20);
-  return rows.map(({ r, slug, status }) => ({
+  const rows = await prisma.reel.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    take: 20,
+    include: { product: { select: { slug: true, status: true } } },
+  });
+  return rows.map(({ product, ...r }) => ({
     id: r.id,
     title: r.title,
     handle: r.handle,
@@ -82,13 +73,13 @@ async function loadReels(): Promise<PublicReel[]> {
     posterUrl: r.posterUrl,
     videoUrl: r.videoUrl ? cloudinaryVideoDeliveryUrl(r.videoUrl) : null,
     linkUrl: r.linkUrl,
-    productSlug: status === 'active' ? slug : null,
+    productSlug: product?.status === 'active' ? product.slug : null,
   }));
 }
 
-/** Cached for 10 minutes and invalidated by every admin write, so page views cost ~no DB time. */
-export const getPublicTestimonials = unstable_cache(loadTestimonials, ['public-testimonials-v1'], { tags: [CONTENT_TAG], revalidate: 600 });
-export const getPublicReels = unstable_cache(loadReels, ['public-reels-v1'], { tags: [CONTENT_TAG], revalidate: 600 });
+/** Cached and invalidated by every admin write, so page views cost no DB time. Daily expiry is a safety net. */
+export const getPublicTestimonials = unstable_cache(loadTestimonials, ['public-testimonials-v2'], { tags: [CONTENT_TAG], revalidate: 86_400 });
+export const getPublicReels = unstable_cache(loadReels, ['public-reels-v2'], { tags: [CONTENT_TAG], revalidate: 86_400 });
 
 /* ───────────────────────── testimonials (admin) ───────────────────────── */
 
@@ -97,15 +88,14 @@ function assertTestimonialImage(i: TestimonialInput) {
 }
 
 export async function listAdminTestimonials() {
-  return db.select().from(testimonials).orderBy(asc(testimonials.sortOrder), desc(testimonials.createdAt));
+  return prisma.testimonial.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }] });
 }
 
 export async function createTestimonial(input: TestimonialInput, admin: AdminIdentity) {
   assertTestimonialImage(input);
-  const [row] = await db
-    .insert(testimonials)
-    .values({ ...input, imageUrl: input.imageUrl || null, imagePublicId: input.imageUrl ? (input.imagePublicId ?? null) : null })
-    .returning();
+  const row = await prisma.testimonial.create({
+    data: { ...input, imageUrl: input.imageUrl || null, imagePublicId: input.imageUrl ? (input.imagePublicId ?? null) : null },
+  });
   await audit(admin, 'testimonial.create', 'testimonial', row.id, { name: row.name });
   bustContent();
   return row;
@@ -113,14 +103,13 @@ export async function createTestimonial(input: TestimonialInput, admin: AdminIde
 
 export async function updateTestimonial(id: string, input: TestimonialInput, admin: AdminIdentity) {
   assertTestimonialImage(input);
-  const [cur] = await db.select().from(testimonials).where(eq(testimonials.id, id)).limit(1);
+  const cur = await prisma.testimonial.findUnique({ where: { id } });
   if (!cur) throw notFound('Testimonial not found');
   const imageUrl = input.imageUrl || null;
-  const [row] = await db
-    .update(testimonials)
-    .set({ ...input, imageUrl, imagePublicId: imageUrl ? (input.imagePublicId ?? null) : null, updatedAt: new Date() })
-    .where(eq(testimonials.id, id))
-    .returning();
+  const row = await prisma.testimonial.update({
+    where: { id },
+    data: { ...input, imageUrl, imagePublicId: imageUrl ? (input.imagePublicId ?? null) : null, updatedAt: new Date() },
+  });
   if (cur.imagePublicId && cur.imagePublicId !== row.imagePublicId) runAfter(() => destroyImages([cur.imagePublicId!]));
   await audit(admin, 'testimonial.update', 'testimonial', id, { name: row.name });
   bustContent();
@@ -128,7 +117,7 @@ export async function updateTestimonial(id: string, input: TestimonialInput, adm
 }
 
 export async function deleteTestimonial(id: string, admin: AdminIdentity) {
-  const [row] = await db.delete(testimonials).where(eq(testimonials.id, id)).returning();
+  const row = await prisma.testimonial.delete({ where: { id } }).catch(() => null);
   if (!row) throw notFound('Testimonial not found');
   if (row.imagePublicId) runAfter(() => destroyImages([row.imagePublicId!]));
   await audit(admin, 'testimonial.delete', 'testimonial', id, { name: row.name });
@@ -145,17 +134,16 @@ function assertReelMedia(i: ReelInput) {
 }
 
 export async function listAdminReels() {
-  return db
-    .select({ r: reels, productName: products.name })
-    .from(reels)
-    .leftJoin(products, eq(products.id, reels.productId))
-    .orderBy(asc(reels.sortOrder), desc(reels.createdAt))
-    .then((rows) => rows.map(({ r, productName }) => ({ ...r, productName })));
+  const rows = await prisma.reel.findMany({
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    include: { product: { select: { name: true } } },
+  });
+  return rows.map(({ product, ...r }) => ({ ...r, productName: product?.name ?? null }));
 }
 
 async function assertProduct(id?: string | null) {
   if (!id) return;
-  const [p] = await db.select({ id: products.id }).from(products).where(eq(products.id, id)).limit(1);
+  const p = await prisma.product.findUnique({ where: { id }, select: { id: true } });
   if (!p) throw new ApiError(422, 'Linked product does not exist', 'bad_request');
 }
 
@@ -173,9 +161,9 @@ function reelValues(i: ReelInput) {
 export async function createReel(input: ReelInput, admin: AdminIdentity) {
   assertReelMedia(input);
   await assertProduct(input.productId);
-  const [{ n }] = await db.select({ n: count() }).from(reels);
+  const n = await prisma.reel.count();
   if (n >= 50) throw new ApiError(409, 'Reel limit reached (50). Delete an old reel first.', 'limit_reached');
-  const [row] = await db.insert(reels).values(reelValues(input)).returning();
+  const row = await prisma.reel.create({ data: reelValues(input) });
   await audit(admin, 'reel.create', 'reel', row.id, { title: row.title });
   bustContent();
   return row;
@@ -184,9 +172,9 @@ export async function createReel(input: ReelInput, admin: AdminIdentity) {
 export async function updateReel(id: string, input: ReelInput, admin: AdminIdentity) {
   assertReelMedia(input);
   await assertProduct(input.productId);
-  const [cur] = await db.select().from(reels).where(eq(reels.id, id)).limit(1);
+  const cur = await prisma.reel.findUnique({ where: { id } });
   if (!cur) throw notFound('Reel not found');
-  const [row] = await db.update(reels).set({ ...reelValues(input), updatedAt: new Date() }).where(eq(reels.id, id)).returning();
+  const row = await prisma.reel.update({ where: { id }, data: { ...reelValues(input), updatedAt: new Date() } });
   const oldImg = cur.posterPublicId && cur.posterPublicId !== row.posterPublicId ? [cur.posterPublicId] : [];
   const oldVid = cur.videoPublicId && cur.videoPublicId !== row.videoPublicId ? [cur.videoPublicId] : [];
   if (oldImg.length) runAfter(() => destroyImages(oldImg));
@@ -197,7 +185,7 @@ export async function updateReel(id: string, input: ReelInput, admin: AdminIdent
 }
 
 export async function deleteReel(id: string, admin: AdminIdentity) {
-  const [row] = await db.delete(reels).where(eq(reels.id, id)).returning();
+  const row = await prisma.reel.delete({ where: { id } }).catch(() => null);
   if (!row) throw notFound('Reel not found');
   if (row.posterPublicId) runAfter(() => destroyImages([row.posterPublicId!]));
   if (row.videoPublicId) runAfter(() => destroyImages([row.videoPublicId!], 'video'));

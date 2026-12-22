@@ -15,7 +15,7 @@ export const GET = publicApi(
         shippingFee: config.shippingFee,
         freeShippingThreshold: config.freeShippingThreshold,
       },
-      { headers: { 'cache-control': 'public, s-maxage=300' } }
+      { headers: { 'cache-control': 'public, s-maxage=86400, stale-while-revalidate=604800' } }
     ),
   { limit: { name: 'checkout-options', max: 60, windowSec: 60 } }
 );
@@ -32,5 +32,5 @@ export const POST = publicApi(
     if (Math.random() < 0.2) await expirePendingOrders(10).catch(() => {});
     return json(await createOrder(input, { idempotencyKey: key }), { status: 201 });
   },
-  { limit: { name: 'checkout', max: 10, windowSec: 10 * 60 }, sameOrigin: true }
+  { limit: { name: 'checkout', max: 10, windowSec: 10 * 60, store: 'db' }, sameOrigin: true }
 );

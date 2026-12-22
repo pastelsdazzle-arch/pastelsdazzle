@@ -9,5 +9,5 @@ export const POST = publicApi(
     const input = await readJson(req, couponPreviewInput, 8 * 1024);
     return json({ coupon: await previewCoupon(input.code, input.items, input.email) });
   },
-  { limit: { name: 'coupon', max: 15, windowSec: 10 * 60, failOpen: false }, sameOrigin: true }
+  { limit: { name: 'coupon', max: 15, windowSec: 10 * 60, failOpen: false, store: 'db' }, sameOrigin: true }
 );

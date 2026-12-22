@@ -1,6 +1,6 @@
 import { type AdminIdentity, requireAdmin } from '@/lib/auth/guard';
 import { errorResponse } from '@/lib/http';
-import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { enforceRateLimit, type RateLimitStore } from '@/lib/security/rate-limit';
 import { assertSameOrigin, clientIp } from '@/lib/security/request';
 
 type Ctx<P> = { params: Promise<P> };
@@ -11,6 +11,11 @@ interface LimitOpt {
   max: number;
   windowSec: number;
   failOpen?: boolean;
+  /**
+   * 'memory' (default): free, per-instance — for cheap reads that must not wake the database.
+   * 'db': shared across all instances — for sign-in, checkout, coupons, tracking, payments.
+   */
+  store?: RateLimitStore;
 }
 
 /** Wrapper for authenticated admin endpoints: auth + CSRF origin check + per-admin rate limit. */
@@ -21,9 +26,10 @@ export function adminApi<P = Record<string, never>>(
   return async (req: Request, ctx: Ctx<P>): Promise<Response> => {
     try {
       assertSameOrigin(req);
-      const admin = await requireAdmin(req);
+      const admin = await requireAdmin();
+      // Signed-in admins only: an in-memory limit is enough and costs no extra query.
       const l = opts.limit ?? { max: 240, windowSec: 60 };
-      await enforceRateLimit(`admin:${admin.id}`, l.max, l.windowSec);
+      await enforceRateLimit(`admin:${admin.id}`, l.max, l.windowSec, { store: 'memory' });
       const params = (ctx?.params ? await ctx.params : {}) as P;
       return await handler(req, { admin, params });
     } catch (e) {
@@ -43,6 +49,7 @@ export function publicApi<P = Record<string, never>>(
       const ip = clientIp(req);
       await enforceRateLimit(`${opts.limit.name}:${ip}`, opts.limit.max, opts.limit.windowSec, {
         failOpen: opts.limit.failOpen ?? true,
+        store: opts.limit.store ?? 'memory',
       });
       const params = (ctx?.params ? await ctx.params : {}) as P;
       return await handler(req, { params, ip });

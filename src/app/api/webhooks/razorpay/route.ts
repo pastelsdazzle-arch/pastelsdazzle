@@ -1,6 +1,4 @@
-import { eq } from 'drizzle-orm';
-import { db } from '@/db/client';
-import { webhookEvents } from '@/db/schema';
+import { prisma } from '@/lib/db';
 import { errorResponse, json } from '@/lib/http';
 import { verifyWebhookSignature } from '@/lib/integrations/razorpay';
 import { markOrderPaid, markPaymentFailed, markRefundedByProvider } from '@/lib/services/orders';
@@ -28,8 +26,9 @@ export async function POST(req: Request) {
     const evt = JSON.parse(raw) as RzpEvent;
     const eventId = req.headers.get('x-razorpay-event-id');
     if (eventId) {
-      const inserted = await db.insert(webhookEvents).values({ id: eventId, type: evt.event }).onConflictDoNothing().returning({ id: webhookEvents.id });
-      if (!inserted.length) return json({ ok: true, duplicate: true });
+      // Insert-if-new in one statement: a retried event id matches nothing and is skipped.
+      const inserted = await prisma.$executeRaw`INSERT INTO webhook_events (id, type) VALUES (${eventId}, ${evt.event}) ON CONFLICT (id) DO NOTHING`;
+      if (!inserted) return json({ ok: true, duplicate: true });
     }
 
     const pay = evt.payload?.payment?.entity;
@@ -54,7 +53,7 @@ export async function POST(req: Request) {
     }
     } catch (e) {
       // Not handled: forget the event id so Razorpay's retry is processed.
-      if (eventId) await db.delete(webhookEvents).where(eq(webhookEvents.id, eventId)).catch(() => {});
+      if (eventId) await prisma.webhookEvent.deleteMany({ where: { id: eventId } }).catch(() => {});
       throw e;
     }
     return json({ ok: true });

@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { POLICY_LINKS } from '@/lib/business';
 import { formatPrice } from '@/lib/format';
 import { freeShippingLabel, isSoldOut, primaryImage } from '@/lib/storefront';
 import type { PublicReel, PublicTestimonial } from '@/lib/services/content';
@@ -594,25 +595,22 @@ export function StorefrontClient({
         <section className="hero-banner-section" aria-label="Featured Embellished Bags">
           <div className="banner-carousel-wrap">
             <div className="banner-track">
-              {HERO_BANNERS.map((_, offset) => {
-                const banner =
-                  HERO_BANNERS[(activeBannerIdx + offset) % HERO_BANNERS.length];
-                return (
-                  <div
-                    key={banner.id}
-                    className={`banner-slide ${offset === 1 ? 'is-active' : ''}`}
-                  >
-                    <Image
-                      src={banner.src}
-                      alt={banner.alt}
-                      fill
-                      priority
-                      sizes="(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 33vw"
-                      style={{ objectFit: 'cover' }}
-                    />
-                  </div>
-                );
-              })}
+              {HERO_BANNERS.map((banner, idx) => (
+                // Position in the rotation; CSS decides how many are visible per screen size.
+                <div
+                  key={banner.id}
+                  className={`banner-slide ${banner.id}`}
+                  data-offset={(idx - activeBannerIdx + HERO_BANNERS.length) % HERO_BANNERS.length}
+                >
+                  <Image
+                    src={banner.src}
+                    alt={banner.alt}
+                    fill
+                    priority
+                    sizes="(max-width: 480px) 100vw, (max-width: 899px) 55vw, 38vw"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="banner-controls">
@@ -1153,9 +1151,11 @@ export function StorefrontClient({
                     Track Your Order
                   </button>
                 </li>
-                <li>
-                  <a href="#collection">Shop All Bags</a>
-                </li>
+                {POLICY_LINKS.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href}>{l.label}</Link>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>

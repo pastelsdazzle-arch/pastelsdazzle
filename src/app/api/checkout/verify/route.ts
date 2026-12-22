@@ -1,6 +1,4 @@
-import { eq } from 'drizzle-orm';
-import { db } from '@/db/client';
-import { orders } from '@/db/schema';
+import { prisma } from '@/lib/db';
 import { publicApi } from '@/lib/api';
 import { ApiError, json, notFound, readJson } from '@/lib/http';
 import { verifyPaymentSignature } from '@/lib/integrations/razorpay';
@@ -15,10 +13,10 @@ export const POST = publicApi(
     if (!verifyPaymentSignature(b.razorpayOrderId, b.razorpayPaymentId, b.razorpaySignature)) {
       throw new ApiError(400, 'Payment verification failed', 'invalid_signature');
     }
-    const [o] = await db.select({ id: orders.id }).from(orders).where(eq(orders.razorpayOrderId, b.razorpayOrderId)).limit(1);
+    const o = await prisma.order.findUnique({ where: { razorpayOrderId: b.razorpayOrderId }, select: { id: true } });
     if (!o) throw notFound('Order not found');
     const { order } = await markOrderPaid({ orderId: o.id }, b.razorpayPaymentId, 'customer');
     return json({ orderNumber: formatOrderNumber(order.number), status: order.status, paymentStatus: order.paymentStatus });
   },
-  { limit: { name: 'verify', max: 20, windowSec: 10 * 60 }, sameOrigin: true }
+  { limit: { name: 'verify', max: 20, windowSec: 10 * 60, store: 'db' }, sameOrigin: true }
 );

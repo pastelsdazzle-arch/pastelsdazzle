@@ -17,6 +17,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { POLICY_LINKS } from '@/lib/business';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
 import { defaultVariant, freeShippingLabel, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
@@ -525,6 +526,16 @@ export function ProductDetailClient({
       {/* Footer */}
       <footer className="site-footer">
         <div className="container">
+          <nav aria-label="Policies" className="footer-policy-links">
+            <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
+              Track Your Order
+            </button>
+            {POLICY_LINKS.map((l) => (
+              <Link key={l.href} href={l.href}>
+                {l.label}
+              </Link>
+            ))}
+          </nav>
           <div className="footer-bottom" style={{ borderTop: 'none', paddingTop: 0 }}>
             <span>© 2026 Pastels Dazzle. All rights reserved.</span>
             <Link

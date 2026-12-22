@@ -1,14 +1,15 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
-import { db } from '@/db/client';
-import { categories, productImages, productVariants, products } from '@/db/schema';
+import { prisma } from '@/lib/db';
 import { BAG_CATEGORIES, BAG_FIXTURES } from '@/lib/fixtures/bags';
 import { CATALOG_TAG } from '@/lib/cache';
 import type { CategoryOption, Product } from '@/lib/types/catalog';
 
-/** UI preview mode serves the bundled fixtures; set NEXT_PUBLIC_UI_PREVIEW=false to read the database. */
-const IS_UI_PREVIEW = process.env.NEXT_PUBLIC_UI_PREVIEW !== 'false';
+/**
+ * Demo mode serves the bundled fixtures instead of the database. It is OFF unless
+ * NEXT_PUBLIC_UI_PREVIEW is exactly "true", so a missing variable can never put the live shop in demo mode.
+ */
+const IS_UI_PREVIEW = process.env.NEXT_PUBLIC_UI_PREVIEW === 'true';
 
 export interface ListProductsParams {
   category?: string;
@@ -16,34 +17,22 @@ export interface ListProductsParams {
   sort?: 'featured' | 'price-asc' | 'price-desc' | 'rating';
 }
 
-/** Single DB read of the full live catalogue (3 queries). */
+/** Single DB read of the full live catalogue. */
 export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[]; products: Product[] }> {
-  const cats = await db
-    .select()
-    .from(categories)
-    .where(eq(categories.isActive, true))
-    .orderBy(asc(categories.sortOrder), asc(categories.name));
+  const [cats, rows] = await Promise.all([
+    prisma.category.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
+    prisma.product.findMany({
+      where: { status: 'active', OR: [{ categoryId: null }, { category: { isActive: true } }] },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        category: { select: { slug: true, name: true } },
+        images: { orderBy: { sortOrder: 'asc' } },
+        variants: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
+      },
+    }),
+  ]);
 
-  const rows = await db
-    .select({ p: products, categorySlug: categories.slug, categoryName: categories.name })
-    .from(products)
-    .leftJoin(categories, eq(categories.id, products.categoryId))
-    .where(and(eq(products.status, 'active'), or(isNull(products.categoryId), eq(categories.isActive, true))))
-    .orderBy(asc(products.createdAt));
-
-  const ids = rows.map((r) => r.p.id);
-  const [imgs, vars] = ids.length
-    ? await Promise.all([
-        db.select().from(productImages).where(inArray(productImages.productId, ids)).orderBy(asc(productImages.sortOrder)),
-        db
-          .select()
-          .from(productVariants)
-          .where(and(inArray(productVariants.productId, ids), eq(productVariants.isActive, true)))
-          .orderBy(asc(productVariants.sortOrder)),
-      ])
-    : [[], []];
-
-  const list: Product[] = rows.map(({ p, categorySlug, categoryName }) => ({
+  const list: Product[] = rows.map((p) => ({
     id: p.id,
     slug: p.slug,
     name: p.name,
@@ -52,8 +41,8 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
     priceCents: p.price,
     compareAtPriceCents: p.compareAtPrice,
     badge: p.badge,
-    categorySlug: categorySlug ?? 'uncategorised',
-    categoryName: categoryName ?? 'Uncategorised',
+    categorySlug: p.category?.slug ?? 'uncategorised',
+    categoryName: p.category?.name ?? 'Uncategorised',
     material: p.material,
     dimensions: p.dimensions,
     weight: p.weight,
@@ -62,12 +51,15 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
     rating: p.rating,
     reviewCount: p.reviewCount,
     featured: p.featured,
-    images: imgs
-      .filter((i) => i.productId === p.id)
-      .map((i) => ({ id: i.id, productId: p.id, url: i.url, alt: i.alt || p.name, isPrimary: i.isPrimary })),
-    variants: vars
-      .filter((v) => v.productId === p.id)
-      .map((v) => ({ id: v.id, productId: p.id, colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, stock: v.stock })),
+    images: p.images.map((i) => ({ id: i.id, productId: p.id, url: i.url, alt: i.alt || p.name, isPrimary: i.isPrimary })),
+    variants: p.variants.map((v) => ({
+      id: v.id,
+      productId: p.id,
+      colorName: v.colorName,
+      colorHex: v.colorHex,
+      sku: v.sku,
+      stock: v.stock,
+    })),
   }));
 
   return {
@@ -77,12 +69,12 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
 }
 
 /**
- * Cached for 5 min and tag-invalidated by every admin write, so storefront traffic costs
- * ~1 DB round (3 queries) per few minutes instead of per page view.
+ * Cached and tag-invalidated by every admin write and every order (stock changes), so storefront
+ * traffic almost never reaches the database. The hourly expiry is only a safety net.
  */
-const getCatalog = unstable_cache(loadCatalogFromDb, ['storefront-catalog-v1'], {
+const getCatalog = unstable_cache(loadCatalogFromDb, ['storefront-catalog-v2'], {
   tags: [CATALOG_TAG],
-  revalidate: 300,
+  revalidate: 3600,
 });
 
 async function source() {

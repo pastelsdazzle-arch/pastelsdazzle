@@ -519,6 +519,21 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
           `Pay ${formatPrice(estimate.total)}`
         )}
       </button>
+      <p className="mt-3 text-center text-[0.72rem] leading-5 text-muted">
+        By placing this order you agree to our{' '}
+        <a href="/terms-and-conditions" target="_blank" className="text-terracotta underline">
+          Terms
+        </a>
+        ,{' '}
+        <a href="/refund-policy" target="_blank" className="text-terracotta underline">
+          Refund
+        </a>{' '}
+        and{' '}
+        <a href="/privacy-policy" target="_blank" className="text-terracotta underline">
+          Privacy
+        </a>{' '}
+        policies.
+      </p>
     </form>
   );
 }

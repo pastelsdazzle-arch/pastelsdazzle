@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COUPON_TYPES } from '@/db/schema';
+import { COUPON_TYPES } from '@/lib/constants';
 import { email, emptyToUndef, pageQuery, trimmed, uuid } from './common';
 
 export const couponCode = z

@@ -27,12 +27,23 @@ export function pageParams(page: unknown, perPage: unknown, maxPer = 50) {
   return { page: p, perPage: pp, offset: (p - 1) * pp };
 }
 
-export function isUniqueViolation(err: unknown, constraint?: string): boolean {
-  const e = err as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string } };
-  const code = e?.code ?? e?.cause?.code;
-  const c = e?.constraint ?? e?.cause?.constraint;
-  return code === '23505' && (!constraint || c === constraint);
+type PrismaLikeError = { code?: string; meta?: { target?: unknown; modelName?: string } };
+
+/**
+ * True for a unique-constraint violation (Prisma P2002). Pass constraint names and/or column/field
+ * names to narrow it down: Prisma reports either the constraint name or the list of fields.
+ */
+export function isUniqueViolation(err: unknown, ...keys: string[]): boolean {
+  const e = err as PrismaLikeError;
+  if (e?.code !== 'P2002') return false;
+  if (!keys.length) return true;
+  const target = e.meta?.target;
+  const names = Array.isArray(target) ? target.map(String) : typeof target === 'string' ? [target] : [];
+  return names.some((n) => keys.includes(n));
 }
+
+/** True when Prisma could not find the record to update/delete (P2025). */
+export const isRecordNotFound = (err: unknown) => (err as PrismaLikeError)?.code === 'P2025';
 
 export function rethrowUnique(err: unknown, message: string): never {
   if (isUniqueViolation(err)) throw new ApiError(409, message, 'conflict');
