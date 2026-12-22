@@ -9,12 +9,12 @@ function authHeader() {
   return `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
 }
 
-async function call<T>(path: string, body: unknown): Promise<T> {
+async function call<T>(path: string, body?: unknown): Promise<T> {
   if (!razorpayConfigured()) throw new ApiError(503, 'Online payments are not configured yet', 'payments_unavailable');
   const res = await fetch(`${BASE}${path}`, {
-    method: 'POST',
+    method: body === undefined ? 'GET' : 'POST',
     headers: { Authorization: authHeader(), 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: { description?: string } };
@@ -36,6 +36,23 @@ export async function createRazorpayOrder(args: { amount: number; currency: stri
 export async function refundRazorpayPayment(paymentId: string, amount?: number) {
   return call<{ id: string }>(`/payments/${encodeURIComponent(paymentId)}/refund`, amount ? { amount } : {});
 }
+
+export interface RazorpayPayment {
+  id: string;
+  order_id: string | null;
+  amount: number;
+  status: 'created' | 'authorized' | 'captured' | 'refunded' | 'failed';
+}
+
+export const fetchRazorpayPayment = (paymentId: string) => call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`);
+
+export async function listRazorpayOrderPayments(orderId: string) {
+  return (await call<{ items: RazorpayPayment[] }>(`/orders/${encodeURIComponent(orderId)}/payments`)).items ?? [];
+}
+
+/** Takes the money for a payment the bank has only approved so far (accounts without automatic capture). */
+export const captureRazorpayPayment = (paymentId: string, amount: number) =>
+  call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}/capture`, { amount, currency: config.currency });
 
 const safeEqualHex = (a: string, b: string) => {
   const ba = Buffer.from(a, 'utf8');

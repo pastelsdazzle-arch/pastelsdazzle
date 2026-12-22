@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '@/lib/constants';
+import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/constants';
 import { config } from '@/lib/config';
 import { email, optionalEmail, pageQuery, phone, pincode, trimmed, uuid } from './common';
 import { couponCode } from './marketing';
@@ -28,7 +28,8 @@ export const checkoutInput = z.object({
   /** Guest checkout: mobile and address are required, email is optional. */
   customer: z.object({ name: trimmed(100, 2), email: optionalEmail, phone }),
   shippingAddress: addressInput,
-  paymentMethod: z.enum(PAYMENT_METHODS),
+  /** The shopper's own earlier unpaid order, when they changed something after closing the payment window. */
+  replaces: uuid.optional(),
   note: trimmed(500).default(''),
   couponCode: couponCode.optional(),
 });
@@ -51,7 +52,6 @@ export const orderListQuery = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(ORDER_STATUSES).optional(),
   paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
-  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
@@ -93,3 +93,5 @@ export const changePasswordInput = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: z.string().min(10, 'Use at least 10 characters').max(200),
 });
+
+export const paymentStatusInput = z.object({ razorpayOrderId: z.string().regex(/^order_[A-Za-z0-9]{6,40}$/) });

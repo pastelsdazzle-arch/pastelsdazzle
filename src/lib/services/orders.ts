@@ -7,7 +7,12 @@ import { bustCatalog } from '@/lib/cache';
 import { config, razorpayConfigured } from '@/lib/config';
 import type { OrderStatus } from '@/lib/constants';
 import { ApiError, conflict, forbidden, notFound } from '@/lib/http';
-import { createRazorpayOrder, refundRazorpayPayment } from '@/lib/integrations/razorpay';
+import {
+  captureRazorpayPayment,
+  createRazorpayOrder,
+  listRazorpayOrderPayments,
+  refundRazorpayPayment,
+} from '@/lib/integrations/razorpay';
 import { formatOrderNumber, isUniqueViolation } from '@/lib/utils';
 import type { CheckoutInput, OrderAction } from '@/lib/validators/orders';
 import { audit } from './audit';
@@ -134,11 +139,8 @@ function toResult(o: Order): CheckoutResult {
 }
 
 export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?: string | null } = {}): Promise<CheckoutResult> {
-  if (input.paymentMethod === 'razorpay' && !razorpayConfigured()) {
-    throw new ApiError(503, 'Online payments are not available yet. Please choose Cash on Delivery.', 'payments_unavailable');
-  }
-  if (input.paymentMethod === 'cod' && !config.codEnabled) {
-    throw new ApiError(400, 'Cash on Delivery is not available', 'cod_disabled');
+  if (!razorpayConfigured()) {
+    throw new ApiError(503, 'Payments are not available right now. Please try again shortly.', 'payments_unavailable');
   }
 
   const key = opts.idempotencyKey?.trim() || null;
@@ -146,6 +148,9 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
     const existing = await prisma.order.findUnique({ where: { idempotencyKey: key } });
     if (existing) return toResult(existing);
   }
+
+  // The shopper changed something after closing the payment window: free the stock their earlier attempt holds.
+  if (input.replaces) await releaseUnpaid(input.replaces);
 
   // Merge duplicate lines; sort for a stable lock order (avoids deadlocks between concurrent checkouts).
   const wanted = new Map<string, number>();
@@ -177,9 +182,6 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       const who = { email: input.customer.email ?? null, phone: input.customer.phone };
       const applied = input.couponCode ? await lockAndApplyCoupon(tx, input.couponCode, subtotal, who) : null;
       const totals = computeTotals(subtotal, applied);
-      if (input.paymentMethod === 'cod' && totals.total > config.codMaxTotal) {
-        throw new ApiError(400, 'Cash on Delivery is not available for orders of this value. Please pay online.', 'cod_limit');
-      }
 
       const customer = await resolveCustomer(tx, input.customer);
 
@@ -198,15 +200,14 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
         }
       }
 
-      const isCod = input.paymentMethod === 'cod';
       const order = await tx.order.create({
         data: {
           customerId: customer.id,
           email: who.email,
           phone: input.customer.phone,
-          status: isCod ? 'confirmed' : 'pending',
+          status: 'pending',
           paymentStatus: 'pending',
-          paymentMethod: input.paymentMethod,
+          paymentMethod: 'razorpay',
           currency: config.currency,
           subtotal: totals.subtotal,
           shippingFee: totals.shippingFee,
@@ -217,7 +218,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
           shippingAddress: input.shippingAddress as unknown as Prisma.InputJsonValue,
           customerNote: input.note,
           idempotencyKey: key,
-          expiresAt: isCod ? null : new Date(Date.now() + config.pendingOrderTtlMinutes * 60_000),
+          expiresAt: new Date(Date.now() + config.pendingOrderTtlMinutes * 60_000),
         },
       });
 
@@ -238,21 +239,10 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
         })),
       });
 
-      // Remember the address for the customer (deduplicated, at most 10).
-      const a = input.shippingAddress;
-      const dup = await tx.customerAddress.findFirst({
-        where: { customerId: customer.id, line1: a.line1, pincode: a.pincode },
-        select: { id: true },
-      });
-      if (!dup) {
-        const n = await tx.customerAddress.count({ where: { customerId: customer.id } });
-        if (n < 10) await tx.customerAddress.create({ data: { customerId: customer.id, ...a, isDefault: n === 0 } });
-      }
-
       await addEvent(tx, order.id, {
         type: 'created',
         to: order.status,
-        note: isCod ? 'Order placed (Cash on Delivery)' : 'Order placed, awaiting online payment',
+        note: 'Order placed, awaiting payment',
         actor: 'customer',
       });
       return order;
@@ -268,12 +258,12 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
   // Stock changed: let the cached storefront pick up "sold out" / "only N left".
   bustCatalog();
 
-  if (created.paymentMethod === 'cod') {
-    email(created.id, 'confirmed');
-    return toResult(created);
+  if (created.customerId) {
+    const customerId = created.customerId;
+    runAfter(() => rememberAddress(customerId, input.shippingAddress));
   }
 
-  // Online payment: create the Razorpay order; if that fails, give the stock straight back.
+  // Create the Razorpay order; if that fails, give the stock straight back.
   try {
     const rp = await createRazorpayOrder({
       amount: created.total,
@@ -288,48 +278,66 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
   }
 }
 
+/** Keeps the address on the customer record (deduplicated, at most 10). Runs after the response. */
+async function rememberAddress(customerId: string, a: CheckoutInput['shippingAddress']) {
+  const saved = await prisma.customerAddress.findMany({ where: { customerId }, select: { line1: true, pincode: true } });
+  if (saved.length >= 10 || saved.some((x) => x.line1 === a.line1 && x.pincode === a.pincode)) return;
+  await prisma.customerAddress.create({ data: { customerId, ...a, isDefault: saved.length === 0 } });
+}
+
 /* ───────────────────────── payments ───────────────────────── */
 
 export type PaymentRef = { orderId: string } | { razorpayOrderId: string };
 
+export interface PaidOrder {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  paymentStatus: string;
+}
+
+/**
+ * Marks an order paid and confirms it. The shopper is waiting on this, so it is one statement (one trip to the
+ * database). The row lock makes it safe when the browser and the Razorpay webhook arrive together: only the
+ * first one changes anything.
+ */
 export async function markOrderPaid(
   ref: PaymentRef,
   paymentId: string,
   actor: Actor,
   note = ''
-): Promise<{ order: Order; changed: boolean }> {
-  const result = await transaction(async (tx) => {
-    const found = await tx.order.findFirst({
-      where: 'orderId' in ref ? { id: ref.orderId } : { razorpayOrderId: ref.razorpayOrderId },
-      select: { id: true },
-    });
-    if (!found) throw notFound('Order not found');
-    const o = await lockOrder(tx, found.id);
-    if (o.paymentStatus === 'paid') return { order: o, changed: false, confirmed: false };
-
-    const wasPending = o.status === 'pending';
-    const updated = await tx.order.update({
-      where: { id: o.id },
-      data: {
-        paymentStatus: 'paid',
-        razorpayPaymentId: paymentId || o.razorpayPaymentId,
-        paidAt: new Date(),
-        expiresAt: null,
-        status: wasPending ? 'confirmed' : o.status,
-        updatedAt: new Date(),
-      },
-    });
-    await addEvent(tx, o.id, {
-      type: 'payment_received',
-      from: o.status,
-      to: updated.status,
-      note: o.status === 'cancelled' ? 'Payment received AFTER the order was cancelled — refund required' : note || 'Payment received',
-      actor: actorLabel(actor),
-    });
-    return { order: updated, changed: true, confirmed: wasPending };
-  });
-  if (result.confirmed) email(result.order.id, 'confirmed');
-  return { order: result.order, changed: result.changed };
+): Promise<{ order: PaidOrder; changed: boolean }> {
+  const match = 'orderId' in ref ? Prisma.sql`id = ${ref.orderId}::uuid` : Prisma.sql`razorpay_order_id = ${ref.razorpayOrderId}`;
+  const [row] = await prisma.$queryRaw<(PaidOrder & { changed: boolean; oldStatus: OrderStatus })[]>`
+    WITH o AS (
+      SELECT id, number, status, payment_status FROM orders WHERE ${match} FOR UPDATE
+    ), u AS (
+      UPDATE orders SET
+        payment_status = 'paid',
+        razorpay_payment_id = COALESCE(NULLIF(${paymentId}, ''), orders.razorpay_payment_id),
+        paid_at = now(),
+        expires_at = NULL,
+        updated_at = now(),
+        status = CASE WHEN o.status = 'pending' THEN 'confirmed' ELSE o.status END
+      FROM o
+      WHERE orders.id = o.id AND o.payment_status NOT IN ('paid', 'refunded')
+      RETURNING orders.id, orders.status, orders.payment_status
+    ), e AS (
+      INSERT INTO order_events (order_id, type, from_status, to_status, note, actor)
+      SELECT u.id, 'payment_received', o.status, u.status,
+             CASE WHEN o.status = 'cancelled'
+                  THEN 'Payment received AFTER the order was cancelled — refund required'
+                  ELSE ${note || 'Payment received'} END,
+             ${actorLabel(actor)}
+      FROM u JOIN o ON o.id = u.id
+    )
+    SELECT o.id, o.number, o.status AS "oldStatus", COALESCE(u.status, o.status) AS status,
+           COALESCE(u.payment_status, o.payment_status) AS "paymentStatus", (u.id IS NOT NULL) AS changed
+    FROM o LEFT JOIN u ON u.id = o.id`;
+  if (!row) throw notFound('Order not found');
+  const { changed, oldStatus, ...order } = row;
+  if (changed && oldStatus === 'pending') email(order.id, 'confirmed');
+  return { order, changed };
 }
 
 export async function markPaymentFailed(razorpayOrderId: string, reason: string) {
@@ -395,10 +403,6 @@ export async function advanceOrder(
     }
     if (to === 'delivered') {
       patch.deliveredAt = now;
-      if (o.paymentMethod === 'cod' && o.paymentStatus !== 'paid') {
-        patch.paymentStatus = 'paid'; // cash collected on delivery
-        patch.paidAt = now;
-      }
     }
     const u = await tx.order.update({ where: { id: o.id }, data: patch });
     await addEvent(tx, o.id, {
@@ -415,7 +419,7 @@ export async function advanceOrder(
   return updated;
 }
 
-/** Collect payment manually (e.g. UPI/bank transfer, or COD settled before delivery). */
+/** Collect payment manually (e.g. a direct UPI or bank transfer). */
 export async function adminMarkPaid(orderId: string, admin: AdminIdentity, note: string) {
   const o = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, paymentStatus: true } });
   if (!o) throw notFound('Order not found');
@@ -441,7 +445,7 @@ export async function refundOrder(orderId: string, admin: AdminIdentity, note = 
       refundId = r.id;
       detail = `${note} Razorpay refund ${r.id}`.trim();
     } else {
-      detail = `${note} Refunded manually (${o.paymentMethod === 'cod' ? 'COD' : 'offline'})`.trim();
+      detail = `${note} Refunded manually`.trim();
     }
     const u = await tx.order.update({
       where: { id: o.id },
@@ -500,7 +504,42 @@ export async function applyOrderAction(orderId: string, action: OrderAction, adm
 
 /* ───────────────────────── expiry ───────────────────────── */
 
-/** Cancels unpaid online orders past their payment window and returns their stock. Safe to call often. */
+/** Asks Razorpay whether an order has been paid and, if so, confirms it. Returns null while it is unpaid. */
+export async function confirmIfPaid(ref: { razorpayOrderId: string }): Promise<PaidOrder | null> {
+  const payments = await listRazorpayOrderPayments(ref.razorpayOrderId);
+  const good = payments.find((p) => p.status === 'captured') ?? payments.find((p) => p.status === 'authorized');
+  if (!good) return null;
+  if (good.status === 'authorized') await captureRazorpayPayment(good.id, good.amount);
+  return (await markOrderPaid(ref, good.id, 'system', 'Payment found at Razorpay')).order;
+}
+
+/**
+ * Closes an unpaid order, but asks Razorpay first: if the money did arrive (the shopper's browser and the
+ * webhook both failed to tell us) the order is confirmed instead of being cancelled.
+ */
+async function settleOrCancel(o: { id: string; razorpayOrderId: string | null }, note: string): Promise<'paid' | 'cancelled'> {
+  if (o.razorpayOrderId && razorpayConfigured() && (await confirmIfPaid({ razorpayOrderId: o.razorpayOrderId }))) return 'paid';
+  await cancelOrder(o.id, 'system', note);
+  return 'cancelled';
+}
+
+/** Cancels the shopper's own earlier unpaid attempt. The order id is an unguessable UUID only their browser has. */
+async function releaseUnpaid(orderId: string) {
+  const o = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, number: true, status: true, razorpayOrderId: true },
+  });
+  if (!o) return;
+  if (o.status !== 'pending') {
+    if (o.status === 'cancelled') return;
+    throw conflict(`Your payment for order ${formatOrderNumber(o.number)} already went through.`);
+  }
+  if ((await settleOrCancel(o, 'Replaced by a new checkout')) === 'paid') {
+    throw conflict(`Your payment for order ${formatOrderNumber(o.number)} already went through.`);
+  }
+}
+
+/** Closes unpaid orders past their payment window and returns their stock. Safe to call often. */
 export async function expirePendingOrders(limit = 50): Promise<number> {
   const due = await prisma.order.findMany({
     where: {
@@ -511,16 +550,15 @@ export async function expirePendingOrders(limit = 50): Promise<number> {
     },
     orderBy: { expiresAt: 'asc' },
     take: limit,
-    select: { id: true },
+    select: { id: true, razorpayOrderId: true },
   });
   let n = 0;
-  for (const { id } of due) {
+  for (const o of due) {
     try {
-      await cancelOrder(id, 'system', 'Payment window expired');
-      n++;
+      if ((await settleOrCancel(o, 'Payment window expired')) === 'cancelled') n++;
     } catch (e) {
       // Lost a race with a payment/cancel — fine.
-      if (!(e instanceof ApiError)) console.error('[expire] failed', id, (e as Error).message);
+      if (!(e instanceof ApiError)) console.error('[expire] failed', o.id, (e as Error).message);
     }
   }
   return n;

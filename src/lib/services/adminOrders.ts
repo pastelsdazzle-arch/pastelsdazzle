@@ -9,7 +9,6 @@ export interface OrderListQuery {
   q?: string;
   status?: string;
   paymentStatus?: string;
-  paymentMethod?: string;
   from?: string;
   to?: string;
   customerId?: string;
@@ -32,7 +31,6 @@ function buildWhere(q: OrderListQuery): Prisma.Sql {
   }
   if (q.status) c.push(Prisma.sql`o.status = ${q.status}`);
   if (q.paymentStatus) c.push(Prisma.sql`o.payment_status = ${q.paymentStatus}`);
-  if (q.paymentMethod) c.push(Prisma.sql`o.payment_method = ${q.paymentMethod}`);
   if (q.customerId) c.push(Prisma.sql`o.customer_id = ${q.customerId}::uuid`);
   if (q.from) c.push(Prisma.sql`o.created_at >= (${q.from}::date)::timestamp AT TIME ZONE ${IST}`);
   if (q.to) c.push(Prisma.sql`o.created_at < ((${q.to}::date + 1)::timestamp AT TIME ZONE ${IST})`);

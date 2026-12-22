@@ -12,11 +12,10 @@ export function OrdersList({ initialStatus = '', initialPayment = '' }: { initia
   const [q, setQ] = useState('');
   const [status, setStatus] = useState(initialStatus);
   const [paymentStatus, setPay] = useState(initialPayment);
-  const [method, setMethod] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const dq = useDebounced(q);
-  const filters = { q: dq, status, paymentStatus, paymentMethod: method, from, to };
+  const filters = { q: dq, status, paymentStatus, from, to };
   const { data, error, loading } = useFetch<{ rows: Row[]; total: number; pages: number }>(`/api/admin/orders?${qs({ ...filters, page, perPage: 20 })}`);
   const reset = (set: (v: string) => void) => (v: string) => { set(v); setPage(1); };
   return (
@@ -28,7 +27,6 @@ export function OrdersList({ initialStatus = '', initialPayment = '' }: { initia
         <input className="adm-in" placeholder="Search # / name / email / phone" value={q} onChange={(e) => reset(setQ)(e.target.value)} />
         <select className="adm-sel" value={status} onChange={(e) => reset(setStatus)(e.target.value)}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         <select className="adm-sel" value={paymentStatus} onChange={(e) => reset(setPay)(e.target.value)}><option value="">Any payment</option>{['pending', 'paid', 'failed', 'refunded'].map((s) => <option key={s}>{s}</option>)}</select>
-        <select className="adm-sel" value={method} onChange={(e) => reset(setMethod)(e.target.value)}><option value="">Any method</option><option value="razorpay">Online</option><option value="cod">COD</option></select>
         <input className="adm-in" type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} aria-label="From" />
         <input className="adm-in" type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} aria-label="To" />
       </div>
@@ -44,7 +42,7 @@ export function OrdersList({ initialStatus = '', initialPayment = '' }: { initia
                 <td>{o.customerName}<div style={{ color: 'var(--mute)', fontSize: 12 }}>{o.email ?? `${o.phone} · no email`}</div></td>
                 <td>{o.itemCount}</td><td>{money(o.total)}</td>
                 <td><Badge v={o.status} /></td>
-                <td><Badge v={o.paymentStatus} /> <span style={{ color: 'var(--mute)', fontSize: 12 }}>{o.paymentMethod === 'cod' ? 'COD' : 'Online'}</span></td>
+                <td><Badge v={o.paymentStatus} /></td>
               </tr>
             ))}
           </tbody>
@@ -101,7 +99,7 @@ export function OrderDetail({ id }: { id: string }) {
       <div className="adm-two">
         <div className="adm-grid">
           <div className="adm-card adm-scroll">
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}><Badge v={o.status} /><Badge v={o.paymentStatus} /><Badge v="inactive" label={o.paymentMethod === 'cod' ? 'COD' : 'Online'} /></div>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}><Badge v={o.status} /><Badge v={o.paymentStatus} /></div>
             <table className="adm-tbl"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>
               {items.map((i) => <tr key={i.id}><td>{i.name}<div style={{ color: 'var(--mute)', fontSize: 12 }}>{i.colorName} · {i.sku}</div></td><td>{i.quantity}</td><td>{money(i.unitPrice)}</td><td>{money(i.lineTotal)}</td></tr>)}
             </tbody></table>

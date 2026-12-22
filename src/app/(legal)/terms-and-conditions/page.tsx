@@ -32,7 +32,7 @@ export default function TermsPage() {
         <li>All prices are in Indian Rupees (₹) and include applicable taxes unless stated otherwise.</li>
         <li>Shipping charges, if any, are shown at checkout before you pay.</li>
         <li>
-          We accept online payments through Razorpay (cards, UPI, net banking and wallets) and Cash on Delivery where available.
+          Payments are made online through Razorpay (cards, UPI, net banking and wallets) when you place your order.
         </li>
         <li>
           Prices and offers can change without notice. The price that applies is the one shown when you place your order.
@@ -45,7 +45,7 @@ export default function TermsPage() {
 
       <h2>Orders</h2>
       <p>
-        Your order is placed when we show you an order number at checkout. If you give us your email, we also send a confirmation
+        Your order is placed when your payment goes through and we show you an order number. If you give us your email, we also send a confirmation
         there. We may refuse or cancel an order — for example if
         the product is out of stock, the address cannot be served, or we suspect fraudulent activity — and will refund any amount
         paid in full.

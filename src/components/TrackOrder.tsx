@@ -143,7 +143,7 @@ export function TrackOrderModal({
                 <span>{formatPrice(order.total)}</span>
               </div>
               <div>
-                <span>{order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Online payment'}</span>
+                <span>Payment</span>
                 <span>{PAYMENT_LABEL[order.paymentStatus] ?? order.paymentStatus}</span>
               </div>
             </div>

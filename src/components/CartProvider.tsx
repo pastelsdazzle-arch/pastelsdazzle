@@ -2,8 +2,8 @@
 
 import Image from 'next/image';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
-import { Checkout, type PlacedOrder } from '@/components/Checkout';
+import Link from 'next/link';
+import { Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { TrackOrderModal } from '@/components/TrackOrder';
 import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { publicConfig } from '@/lib/public-config';
@@ -18,6 +18,9 @@ interface CartContextValue {
   addToCart: (product: Product, variant?: ProductVariant, quantity?: number) => boolean;
   toggleWishlist: (productId: string, name: string) => void;
   openCart: () => void;
+  clearCart: () => void;
+  /** False until the bag saved on this device has been read. */
+  ready: boolean;
   openTrackOrder: () => void;
   showToast: (msg: string) => void;
   /** Refresh cart snapshots (price/stock) from fresh catalogue data; `complete` also drops items no longer sold. */
@@ -54,15 +57,11 @@ const isCart = (v: unknown): v is CartItem[] =>
 
 const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
-type DrawerView = 'bag' | 'checkout' | 'done';
-
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [view, setView] = useState<DrawerView>('bag');
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,7 +127,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           ? prev.map((c) => (c.variant.id === chosen.id ? { product, variant: chosen, quantity: next } : c))
           : [...prev, { product, variant: chosen, quantity: next }]
       );
-      if (view === 'done') setView('bag');
       showToast(
         next < current + quantity
           ? `Only ${max} of ${product.name} (${chosen.colorName}) available. Bag updated.`
@@ -136,7 +134,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       );
       return true;
     },
-    [cart, showToast, view]
+    [cart, showToast]
   );
 
   const toggleWishlist = useCallback(
@@ -200,25 +198,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const subtotalCents = useMemo(() => cart.reduce((sum, item) => sum + item.product.priceCents * item.quantity, 0), [cart]);
   const remainingForFreeShipping = Math.max(0, publicConfig.freeShippingThreshold - subtotalCents);
 
-  const openCart = useCallback(() => {
-    setCartOpen(true);
-    setView((v) => (v === 'done' ? 'bag' : v));
-  }, []);
-  const closeCart = () => {
-    setCartOpen(false);
-    if (view === 'done') setView('bag');
-  };
+  const openCart = useCallback(() => setCartOpen(true), []);
+  const closeCart = () => setCartOpen(false);
+  const clearCart = useCallback(() => setCart([]), []);
   const openTrackOrder = useCallback(() => setTrackOpen(true), []);
 
-  const onOrderPlaced = (order: PlacedOrder) => {
-    setPlaced(order);
-    setCart([]);
-    setView('done');
-  };
-
   const value = useMemo<CartContextValue>(
-    () => ({ cart, wishlist, totalBagCount, addToCart, toggleWishlist, openCart, openTrackOrder, showToast, syncCatalog }),
-    [cart, wishlist, totalBagCount, addToCart, toggleWishlist, openCart, openTrackOrder, showToast, syncCatalog]
+    () => ({ cart, wishlist, totalBagCount, addToCart, toggleWishlist, openCart, clearCart, ready: hydrated, openTrackOrder, showToast, syncCatalog }),
+    [cart, wishlist, totalBagCount, addToCart, toggleWishlist, openCart, clearCart, hydrated, openTrackOrder, showToast, syncCatalog]
   );
 
   return (
@@ -240,9 +227,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             >
               <div>
                 <h3 className="font-serif" style={{ fontSize: '1.55rem' }}>
-                  {view === 'checkout' ? 'Checkout' : view === 'done' ? 'Thank you' : `Your Bag (${totalBagCount})`}
+                  Your Bag ({totalBagCount})
                 </h3>
-                {view !== 'done' && cart.length > 0 && (
+                {cart.length > 0 && (
                   <p style={{ fontSize: '0.78rem', color: 'var(--color-ink-cocoa)' }}>
                     {remainingForFreeShipping === 0
                       ? 'You unlocked complimentary shipping!'
@@ -256,60 +243,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', padding: '18px 24px' }}>
-              {view === 'done' && placed ? (
-                <div style={{ textAlign: 'center', padding: '44px 16px' }}>
-                  <div
-                    style={{
-                      width: 52,
-                      height: 52,
-                      borderRadius: '50%',
-                      background: 'var(--color-peach-primary)',
-                      color: 'var(--color-accent-terracotta)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginBottom: 14,
-                    }}
-                  >
-                    <Check size={24} />
-                  </div>
-                  <h4 className="font-serif" style={{ fontSize: '1.6rem', marginBottom: 8 }}>
-                    Order {placed.orderNumber} confirmed
-                  </h4>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--color-ink-cocoa)', marginBottom: 20 }}>
-                    {placed.paymentMethod === 'cod'
-                      ? `Please keep ${formatPrice(placed.total)} ready for Cash on Delivery.`
-                      : `We have received your payment of ${formatPrice(placed.total)}.`}{' '}
-                    {placed.email ? `We will send order updates to ${placed.email}. ` : ''}
-                    {ORDER_TRACKING_ENABLED
-                      ? 'Keep your order number to track your delivery.'
-                      : placed.email
-                        ? 'Please keep your order number in case you need to contact us.'
-                        : ''}
-                  </p>
-                  {!placed.email && (
-                    <p className="checkout-guest" style={{ marginBottom: 20 }}>
-                      You did not add an email, so you will not get order updates.{' '}
-                      <strong>Take a screenshot or note down {placed.orderNumber}.</strong> To check on your order,{' '}
-                      <a href="/contact">contact us</a> with this number. The courier may call you on {placed.phone}.
-                    </p>
-                  )}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {ORDER_TRACKING_ENABLED && (
-                      <button type="button" className="btn-primary" onClick={() => setTrackOpen(true)}>
-                        Track this order
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={ORDER_TRACKING_ENABLED ? 'btn-secondary' : 'btn-primary'}
-                      onClick={closeCart}
-                    >
-                      Continue Browsing
-                    </button>
-                  </div>
-                </div>
-              ) : cart.length === 0 ? (
+              {cart.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '56px 12px', color: 'var(--color-ink-cocoa)' }}>
                   <ShoppingBag size={36} style={{ margin: '0 auto 12px', opacity: 0.45 }} />
                   <p style={{ marginBottom: 16 }}>Your shopping bag is empty.</p>
@@ -317,8 +251,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     Explore Handbags
                   </button>
                 </div>
-              ) : view === 'checkout' ? (
-                <Checkout cart={cart} onBack={() => setView('bag')} onComplete={onOrderPlaced} />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {cart.map(({ product, variant, quantity }) => {
@@ -400,7 +332,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            {cart.length > 0 && view === 'bag' && (
+            {cart.length > 0 && (
               <div
                 style={{
                   padding: '20px 24px 26px',
@@ -424,9 +356,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   <span>Shipping</span>
                   <span>{remainingForFreeShipping === 0 ? 'Complimentary' : formatPrice(publicConfig.shippingFee)}</span>
                 </div>
-                <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => setView('checkout')}>
+                <Link href="/checkout" className="btn-primary" style={{ width: '100%' }} onClick={closeCart}>
                   Proceed to Checkout
-                </button>
+                </Link>
               </div>
             )}
           </aside>
@@ -434,10 +366,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       )}
 
       {ORDER_TRACKING_ENABLED && trackOpen && (
-        <TrackOrderModal
-          initial={placed ? { number: placed.orderNumber, contact: placed.email || placed.phone } : undefined}
-          onClose={() => setTrackOpen(false)}
-        />
+        <TrackOrderModal onClose={() => setTrackOpen(false)} />
       )}
 
       {/* Shared Toast Notification */}

@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -31,11 +32,13 @@ export function ProductDetailClient({
   product,
   relatedProducts,
 }: ProductDetailClientProps) {
+  const router = useRouter();
   const {
     wishlist,
     addToCart,
     toggleWishlist,
     openCart,
+    cart,
     openTrackOrder,
     syncCatalog,
   } = useCart();
@@ -97,6 +100,13 @@ export function ProductDetailClient({
   const handleAdd = () => {
     if (!selectedVariant || soldOut) return;
     if (addToCart(product, selectedVariant, quantity)) openCart();
+  };
+  /** Straight to checkout. Also works when the bag already holds all that is available of this colour. */
+  const handleBuyNow = () => {
+    if (!selectedVariant || soldOut) return;
+    if (addToCart(product, selectedVariant, quantity) || cart.some((c) => c.variant.id === selectedVariant.id)) {
+      router.push('/checkout');
+    }
   };
   const discountPercent = getDiscountPercent(
     product.priceCents,
@@ -315,7 +325,7 @@ export function ProductDetailClient({
                 type="button"
                 className="pdp-btn-solid"
                 disabled={soldOut}
-                onClick={handleAdd}
+                onClick={handleBuyNow}
               >
                 BUY IT NOW
               </button>

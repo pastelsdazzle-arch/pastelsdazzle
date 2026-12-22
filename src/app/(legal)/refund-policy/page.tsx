@@ -69,11 +69,8 @@ export default function RefundPolicyPage() {
       <ul>
         <li>Approved refunds are processed within <strong>[5–7] business days</strong> of the return reaching us and passing a quality check.</li>
         <li>
-          <strong>Online payments</strong> are refunded to the original payment method through Razorpay. Your bank may take a further
+          Payments are refunded to the original payment method through Razorpay. Your bank may take a further
           5–7 business days to show the credit.
-        </li>
-        <li>
-          <strong>Cash on Delivery orders</strong> are refunded by bank transfer or UPI to an account you share with us.
         </li>
         <li>Shipping charges are refunded only if the return is due to our error (damaged, defective or wrong item).</li>
       </ul>

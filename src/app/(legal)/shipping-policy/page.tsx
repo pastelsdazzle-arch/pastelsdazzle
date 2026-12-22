@@ -70,12 +70,6 @@ export default function ShippingPolicyPage() {
         )}
       </p>
 
-      <h2>Cash on Delivery</h2>
-      <p>
-        Cash on Delivery is available on orders up to {formatPrice(config.codMaxTotal)}, subject to pincode serviceability. Please
-        keep the exact amount ready; our courier partners may not carry change.
-      </p>
-
       <h2>Receiving your parcel</h2>
       <ul>
         <li>Please check that the outer packaging is sealed and undamaged before accepting the parcel.</li>

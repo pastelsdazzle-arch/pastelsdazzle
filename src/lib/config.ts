@@ -9,9 +9,6 @@ const int = (v: string | undefined, d: number) => {
 
 export const config = {
   ...publicConfig,
-  codEnabled: process.env.COD_ENABLED !== 'false',
-  /** COD is refused above this order total (minor units). */
-  codMaxTotal: int(process.env.COD_MAX_TOTAL, 1000000),
   /** Unpaid online orders release their stock after this many minutes. */
   pendingOrderTtlMinutes: int(process.env.PENDING_ORDER_TTL_MINUTES, 30),
   lowStockThreshold: int(process.env.LOW_STOCK_THRESHOLD, 5),
