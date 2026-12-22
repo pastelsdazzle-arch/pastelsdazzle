@@ -106,6 +106,7 @@ const PATH_LABELS: Record<string, string> = {
   couponCode: 'Coupon',
   code: 'Coupon',
   email: 'Email',
+  contact: 'Email or mobile',
   note: 'Note',
 };
 

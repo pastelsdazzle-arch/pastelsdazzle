@@ -280,11 +280,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     {placed.paymentMethod === 'cod'
                       ? `Please keep ${formatPrice(placed.total)} ready for Cash on Delivery.`
                       : `We have received your payment of ${formatPrice(placed.total)}.`}{' '}
-                    Updates will be sent to {placed.email}. {' '}
+                    {placed.email ? `We will send order updates to ${placed.email}. ` : ''}
                     {ORDER_TRACKING_ENABLED
                       ? 'Keep your order number to track your delivery.'
-                      : 'Please keep your order number in case you need to contact us.'}
+                      : placed.email
+                        ? 'Please keep your order number in case you need to contact us.'
+                        : ''}
                   </p>
+                  {!placed.email && (
+                    <p className="checkout-guest" style={{ marginBottom: 20 }}>
+                      You did not add an email, so you will not get order updates.{' '}
+                      <strong>Take a screenshot or note down {placed.orderNumber}.</strong> To check on your order,{' '}
+                      <a href="/contact">contact us</a> with this number. The courier may call you on {placed.phone}.
+                    </p>
+                  )}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {ORDER_TRACKING_ENABLED && (
                       <button type="button" className="btn-primary" onClick={() => setTrackOpen(true)}>
@@ -426,7 +435,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       {ORDER_TRACKING_ENABLED && trackOpen && (
         <TrackOrderModal
-          initial={placed ? { number: placed.orderNumber, email: placed.email } : undefined}
+          initial={placed ? { number: placed.orderNumber, contact: placed.email || placed.phone } : undefined}
           onClose={() => setTrackOpen(false)}
         />
       )}

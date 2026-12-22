@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { COUPON_TYPES } from '@/lib/constants';
-import { email, emptyToUndef, pageQuery, trimmed, uuid } from './common';
+import { emptyToUndef, optionalEmail, pageQuery, phone, trimmed, uuid } from './common';
 
 export const couponCode = z
   .string()
@@ -51,7 +51,9 @@ export const couponPreviewInput = z.object({
     .array(z.object({ variantId: uuid, quantity: z.number().int().min(1).max(10) }))
     .min(1)
     .max(20),
-  email: z.preprocess(emptyToUndef, email.optional()),
+  email: optionalEmail,
+  /** Ignored until it is a complete number, so a half-filled form can still preview a coupon. */
+  phone: z.preprocess(emptyToUndef, phone.optional()).catch(undefined),
 });
 
 const nullableImage = {

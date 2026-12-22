@@ -5,7 +5,7 @@ import { act, api, Badge, Field, fmtDate, Modal, money, orderNo, PageHead, Pager
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
-interface Row { id: string; number: number; createdAt: string; customerName: string; email: string; total: number; status: string; paymentStatus: string; paymentMethod: string; itemCount: number }
+interface Row { id: string; number: number; createdAt: string; customerName: string; email: string | null; phone: string; total: number; status: string; paymentStatus: string; paymentMethod: string; itemCount: number }
 
 export function OrdersList({ initialStatus = '', initialPayment = '' }: { initialStatus?: string; initialPayment?: string }) {
   const [page, setPage] = useState(1);
@@ -41,7 +41,7 @@ export function OrdersList({ initialStatus = '', initialPayment = '' }: { initia
               <tr key={o.id} className="click" onClick={() => (window.location.href = `/admin/orders/${o.id}`)}>
                 <td><Link href={`/admin/orders/${o.id}`}>{orderNo(o.number)}</Link></td>
                 <td>{fmtDate(o.createdAt)}</td>
-                <td>{o.customerName}<div style={{ color: 'var(--mute)', fontSize: 12 }}>{o.email}</div></td>
+                <td>{o.customerName}<div style={{ color: 'var(--mute)', fontSize: 12 }}>{o.email ?? `${o.phone} · no email`}</div></td>
                 <td>{o.itemCount}</td><td>{money(o.total)}</td>
                 <td><Badge v={o.status} /></td>
                 <td><Badge v={o.paymentStatus} /> <span style={{ color: 'var(--mute)', fontSize: 12 }}>{o.paymentMethod === 'cod' ? 'COD' : 'Online'}</span></td>
@@ -58,7 +58,7 @@ export function OrdersList({ initialStatus = '', initialPayment = '' }: { initia
 
 interface Detail {
   order: {
-    id: string; number: number; email: string; phone: string; status: string; paymentStatus: string; paymentMethod: string;
+    id: string; number: number; email: string | null; phone: string; status: string; paymentStatus: string; paymentMethod: string;
     subtotal: number; shippingFee: number; discount: number; couponCode: string | null; total: number;
     shippingAddress: { name: string; phone: string; line1: string; line2?: string; city: string; state: string; pincode: string };
     razorpayPaymentId: string | null; carrier: string | null; trackingNumber: string | null; trackingUrl: string | null;
@@ -66,7 +66,7 @@ interface Detail {
   };
   items: { id: string; name: string; colorName: string; sku: string; quantity: number; unitPrice: number; lineTotal: number; imageUrl: string | null }[];
   events: { id: string; type: string; fromStatus: string | null; toStatus: string | null; note: string; actor: string; createdAt: string }[];
-  customer: { id: string; name: string; email: string; isBlocked: boolean } | null;
+  customer: { id: string; name: string; email: string | null; isBlocked: boolean } | null;
 }
 
 const HR = <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: '12px 0' }} />;
@@ -122,7 +122,9 @@ export function OrderDetail({ id }: { id: string }) {
           <div className="adm-card" style={{ lineHeight: 1.7 }}>
             <strong>Customer</strong><br />
             {customer ? <Link href={`/admin/customers/${customer.id}`}>{customer.name}</Link> : a.name}{customer?.isBlocked && ' (blocked)'}<br />
-            {o.email}<br />{o.phone}
+            {o.email && <>{o.email}<br /></>}
+            <a href={`tel:+91${o.phone}`}>{o.phone}</a> · <a href={`https://wa.me/91${o.phone}`} target="_blank" rel="noreferrer noopener">WhatsApp</a>
+            {!o.email && <div className="adm-note">No email given, so this customer gets no automatic updates. Please call or WhatsApp them when you ship or cancel.</div>}
             {HR}
             <strong>Ship to</strong><br />{a.name}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ''}<br />{a.city}, {a.state} {a.pincode}
             {o.customerNote && <>{HR}<strong>Customer note</strong><br />{o.customerNote}</>}

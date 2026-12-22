@@ -45,7 +45,7 @@ export async function listAdminCustomers(query: CustomerListQuery) {
         : Prisma.sql`c.created_at DESC`;
   const [rows, [{ count }]] = await Promise.all([
     prisma.$queryRaw<
-      ({ id: string; name: string; email: string; phone: string | null; isBlocked: boolean; createdAt: Date } & CustomerAggregates)[]
+      ({ id: string; name: string; email: string | null; phone: string | null; isBlocked: boolean; createdAt: Date } & CustomerAggregates)[]
     >`
       SELECT c.id, c.name, c.email, c.phone, c.is_blocked AS "isBlocked", c.created_at AS "createdAt", ${aggregates}
       FROM customers c ${where}
@@ -58,7 +58,7 @@ export async function listAdminCustomers(query: CustomerListQuery) {
 
 export async function getAdminCustomer(id: string) {
   const [c] = await prisma.$queryRaw<
-    ({ id: string; name: string; email: string; phone: string | null; notes: string; isBlocked: boolean; createdAt: Date } & CustomerAggregates)[]
+    ({ id: string; name: string; email: string | null; phone: string | null; notes: string; isBlocked: boolean; createdAt: Date } & CustomerAggregates)[]
   >`
     SELECT c.id, c.name, c.email, c.phone, c.notes, c.is_blocked AS "isBlocked", c.created_at AS "createdAt", ${aggregates}
     FROM customers c WHERE c.id = ${id}::uuid LIMIT 1`;
@@ -95,7 +95,7 @@ export async function updateCustomer(
 }
 
 export async function exportAdminCustomers(query: CustomerListQuery, max = 5000) {
-  return prisma.$queryRaw<({ name: string; email: string; phone: string | null; isBlocked: boolean; createdAt: Date } & CustomerAggregates)[]>`
+  return prisma.$queryRaw<({ name: string; email: string | null; phone: string | null; isBlocked: boolean; createdAt: Date } & CustomerAggregates)[]>`
     SELECT c.name, c.email, c.phone, c.is_blocked AS "isBlocked", c.created_at AS "createdAt", ${aggregates}
     FROM customers c ${buildWhere(query)}
     ORDER BY c.created_at DESC

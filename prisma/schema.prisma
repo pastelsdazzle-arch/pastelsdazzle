@@ -132,7 +132,8 @@ model ProductVariant {
 
 model Customer {
   id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email     String            @unique(map: "customers_email_uq")
+  /// Optional (guest checkout). Customers without one are matched by phone.
+  email     String?           @unique(map: "customers_email_uq")
   name      String
   phone     String?
   notes     String            @default("")
@@ -143,6 +144,7 @@ model Customer {
   orders    Order[]
 
   @@index([createdAt], map: "customers_created_idx")
+  @@index([phone], map: "customers_phone_idx")
   @@map("customers")
 }
 
@@ -178,7 +180,7 @@ model Coupon {
   freeShipping     Boolean            @default(false) @map("free_shipping")
   /// Total redemptions allowed (0 = unlimited).
   usageLimit       Int                @default(0) @map("usage_limit")
-  /// Redemptions allowed per customer email (0 = unlimited).
+  /// Redemptions allowed per customer, by email or phone (0 = unlimited).
   perCustomerLimit Int                @default(0) @map("per_customer_limit")
   usedCount        Int                @default(0) @map("used_count")
   startsAt         DateTime?          @map("starts_at") @db.Timestamptz(6)
@@ -197,13 +199,15 @@ model CouponRedemption {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   couponId  String   @map("coupon_id") @db.Uuid
   orderId   String   @unique(map: "coupon_redemptions_order_uq") @map("order_id") @db.Uuid
-  email     String
+  email     String?
+  phone     String?
   discount  Int
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_redemptions_coupon_id_coupons_id_fk")
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_redemptions_order_id_orders_id_fk")
 
   @@index([couponId, email], map: "coupon_redemptions_coupon_email_idx")
+  @@index([couponId, phone], map: "coupon_redemptions_coupon_phone_idx")
   @@map("coupon_redemptions")
 }
 
@@ -257,7 +261,8 @@ model Order {
   /// Human-friendly number, displayed as PD-<number> (identity column starting at 1001).
   number            Int               @unique(map: "orders_number_uq") @default(autoincrement())
   customerId        String?           @map("customer_id") @db.Uuid
-  email             String
+  /// Null when a guest did not give one: no order emails are sent.
+  email             String?
   phone             String
   status            String            @default("pending")
   paymentStatus     String            @default("pending") @map("payment_status")

@@ -7,7 +7,7 @@ import { couponPreviewInput } from '@/lib/validators/marketing';
 export const POST = publicApi(
   async (req) => {
     const input = await readJson(req, couponPreviewInput, 8 * 1024);
-    return json({ coupon: await previewCoupon(input.code, input.items, input.email) });
+    return json({ coupon: await previewCoupon(input.code, input.items, { email: input.email, phone: input.phone }) });
   },
   { limit: { name: 'coupon', max: 15, windowSec: 10 * 60, failOpen: false, store: 'db' }, sameOrigin: true }
 );

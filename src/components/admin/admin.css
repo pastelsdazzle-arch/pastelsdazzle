@@ -60,3 +60,4 @@
 .adm-login form{width:100%;max-width:360px;display:grid;gap:14px}
 .adm-err{color:var(--bad);font-size:13px}
 @media(max-width:900px){.adm-shell{grid-template-columns:1fr}.adm-side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.adm-brand{width:100%;padding:0 6px 6px}.adm-side .sp{display:none}.adm-main{padding:16px}.adm-two{grid-template-columns:1fr}}
+.adm-note { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #fff4e0; color: #7a4a00; font-size: 12px; line-height: 1.5; }

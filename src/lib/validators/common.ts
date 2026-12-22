@@ -18,6 +18,9 @@ export const pincode = z
   .string()
   .trim()
   .regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit pincode');
+export const emptyToUndef = (v: unknown) => (v === '' || v === null ? undefined : v);
+/** Email that may be left blank (guest checkout). */
+export const optionalEmail = z.preprocess((v) => emptyToUndef(typeof v === 'string' ? v.trim() : v), email.optional());
 export const imageRef = z.object({
   id: uuid.optional(),
   url: z.string().trim().min(1).max(500),
@@ -30,4 +33,3 @@ export const pageQuery = {
   page: z.coerce.number().int().min(1).max(100000).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(20),
 };
-export const emptyToUndef = (v: unknown) => (v === '' || v === null ? undefined : v);

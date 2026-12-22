@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { act, api, Badge, Check, Field, fmtDate, money, orderNo, PageHead, Pager, qs, useDebounced, useFetch } from './ui';
 
-interface Row { id: string; name: string; email: string; phone: string | null; isBlocked: boolean; ordersCount: number; totalSpent: number; lastOrderAt: string | null; createdAt: string }
+interface Row { id: string; name: string; email: string | null; phone: string | null; isBlocked: boolean; ordersCount: number; totalSpent: number; lastOrderAt: string | null; createdAt: string }
 
 export function CustomersList() {
   const [page, setPage] = useState(1);
@@ -26,7 +26,7 @@ export function CustomersList() {
         <table className="adm-tbl"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Spent</th><th>Last order</th><th>Joined</th></tr></thead><tbody>
           {data?.rows.map((c) => (
             <tr key={c.id} className="click" onClick={() => (window.location.href = `/admin/customers/${c.id}`)}>
-              <td><Link href={`/admin/customers/${c.id}`}>{c.name}</Link> {c.isBlocked && <Badge v="failed" label="blocked" />}<div style={{ color: 'var(--mute)', fontSize: 12 }}>{c.email}</div></td>
+              <td><Link href={`/admin/customers/${c.id}`}>{c.name}</Link> {c.isBlocked && <Badge v="failed" label="blocked" />}<div style={{ color: 'var(--mute)', fontSize: 12 }}>{c.email ?? 'No email'}</div></td>
               <td>{c.phone ?? '—'}</td><td>{c.ordersCount}</td><td>{money(c.totalSpent)}</td><td>{fmtDate(c.lastOrderAt, false)}</td><td>{fmtDate(c.createdAt, false)}</td>
             </tr>
           ))}
@@ -39,7 +39,7 @@ export function CustomersList() {
 }
 
 interface Detail {
-  customer: { id: string; name: string; email: string; phone: string | null; notes: string; isBlocked: boolean; ordersCount: number; totalSpent: number; createdAt: string };
+  customer: { id: string; name: string; email: string | null; phone: string | null; notes: string; isBlocked: boolean; ordersCount: number; totalSpent: number; createdAt: string };
   addresses: { id: string; name: string; line1: string; line2: string; city: string; state: string; pincode: string; phone: string; isDefault: boolean }[];
   orders: { id: string; number: number; createdAt: string; status: string; paymentStatus: string; total: number }[];
 }
@@ -50,7 +50,7 @@ export function CustomerDetail({ id }: { id: string }) {
   if (error) return <div className="adm-err">{error}</div>;
   if (!data) return <div className="adm-empty">Loading…</div>;
   const c = data.customer;
-  const patch = async (body: object, ok: string) => { if (await act(() => api(`/api/admin/customers/${id}`, { method: 'PUT', body }), ok)) reload(); };
+  const patch = async (body: object, ok: string) => { if (await act(() => api(`/api/admin/customers/${id}`, { method: 'PATCH', body }), ok)) reload(); };
   return (
     <>
       <PageHead title={c.name}><Link className="adm-btn" href="/admin/customers">← Customers</Link></PageHead>
@@ -64,7 +64,7 @@ export function CustomerDetail({ id }: { id: string }) {
         </div>
         <div className="adm-grid" style={{ alignContent: 'start' }}>
           <div className="adm-card" style={{ lineHeight: 1.7 }}>
-            {c.email}<br />{c.phone ?? 'No phone'}<br />Joined {fmtDate(c.createdAt, false)}
+            {c.email ?? 'No email'}<br />{c.phone ?? 'No phone'}<br />Joined {fmtDate(c.createdAt, false)}
             <div style={{ marginTop: 10 }}>
               <Check label="Block this customer from ordering" checked={c.isBlocked} onChange={(v) => patch({ isBlocked: v }, v ? 'Customer blocked' : 'Customer unblocked')} />
             </div>

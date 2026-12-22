@@ -45,7 +45,8 @@ export default function TermsPage() {
 
       <h2>Orders</h2>
       <p>
-        Your order is confirmed when you receive our order confirmation email. We may refuse or cancel an order — for example if
+        Your order is placed when we show you an order number at checkout. If you give us your email, we also send a confirmation
+        there. We may refuse or cancel an order — for example if
         the product is out of stock, the address cannot be served, or we suspect fraudulent activity — and will refund any amount
         paid in full.
       </p>

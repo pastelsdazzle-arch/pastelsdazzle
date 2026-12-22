@@ -39,10 +39,10 @@ const COPY: Record<OrderEmailKind, { subject: (n: string) => string; heading: st
   },
 };
 
-/** Loads the order and sends the matching transactional email (no-op until SMTP is configured). */
+/** Loads the order and sends the matching transactional email (no-op without a customer email or SMTP). */
 export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { name: 'asc' } } } });
-  if (!order) return;
+  if (!order?.email) return; // guest order without an email: nothing to send
   const items = order.items;
   const address = order.shippingAddress as unknown as ShippingAddress;
   const number = formatOrderNumber(order.number);

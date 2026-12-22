@@ -56,11 +56,12 @@ export default function ShippingPolicyPage() {
 
       <h2>Order tracking</h2>
       <p>
-        Once your order ships, we email you the courier name and tracking number.{' '}
+        We send order updates by email only. If you added your email at checkout, we email you the courier name and tracking
+        number once your order ships.{' '}
         {ORDER_TRACKING_ENABLED ? (
           <>
             You can also check the status any time with <strong>Track Your Order</strong> in the site footer, using your order
-            number (for example PD-1001) and the email address used at checkout.
+            number (for example PD-1001) and the email address or mobile number used at checkout.
           </>
         ) : (
           <>

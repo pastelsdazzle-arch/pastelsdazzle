@@ -41,7 +41,9 @@ interface CheckoutResult {
 
 export interface PlacedOrder {
   orderNumber: string;
+  /** Empty when the guest did not give one. */
   email: string;
+  phone: string;
   paymentMethod: 'cod' | 'razorpay';
   total: number;
 }
@@ -86,6 +88,27 @@ function loadRazorpay(): Promise<void> {
 
 /* ───────────────────────── component ───────────────────────── */
 
+/** 10-digit Indian mobile, with optional +91 / 91 / 0 and spaces or dashes (same rule as the server). */
+const MOBILE_PATTERN = '(\\+?91|0)?[\\s\\-]*[6-9]([\\s\\-]*[0-9]){9}';
+
+function Field({ label, required, hint, hintId, children }: { label: string; required?: boolean; hint?: string; hintId?: string; children: React.ReactNode }) {
+  return (
+    <div className="checkout-field">
+      <label>
+        <span className="checkout-label">
+          {label} {required ? <i aria-hidden="true">*</i> : <small>(optional)</small>}
+        </span>
+        {children}
+      </label>
+      {hint && (
+        <p className="checkout-hint" id={hintId}>
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 const EMPTY_FORM = {
   name: '',
   email: '',
@@ -99,6 +122,9 @@ const EMPTY_FORM = {
 };
 
 const DETAILS_KEY = 'pd-checkout-details-v1';
+
+/** Only send a finished email with the coupon check, so a half-typed one does not block the coupon. */
+const validEmail = (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? v.trim() : undefined);
 
 interface CheckoutProps {
   cart: CartItem[];
@@ -182,7 +208,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
     try {
       const r = await storeApi<{ coupon: CouponPreview }>('/api/coupons/validate', {
         method: 'POST',
-        body: JSON.stringify({ code, items, email: form.email.trim() || undefined }),
+        body: JSON.stringify({ code, items, email: validEmail(form.email), phone: form.phone.trim() || undefined }),
       });
       setCoupon(r.coupon);
       setCouponInput(r.coupon.code);
@@ -194,7 +220,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
     }
   };
 
-  const finish = (result: CheckoutResult, email: string) => {
+  const finish = (result: CheckoutResult) => {
     try {
       const { note: _note, ...keep } = form;
       void _note;
@@ -204,7 +230,8 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
     }
     onComplete({
       orderNumber: result.order.orderNumber,
-      email,
+      email: form.email.trim(),
+      phone: form.phone.trim(),
       paymentMethod: result.order.paymentMethod as PlacedOrder['paymentMethod'],
       total: result.order.total,
     });
@@ -212,7 +239,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
 
   const openPayment = async (result: CheckoutResult) => {
     const rp = result.razorpay;
-    if (!rp) return finish(result, form.email.trim());
+    if (!rp) return finish(result);
     setBusy('paying');
     setError(null);
     try {
@@ -228,7 +255,6 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
       setError('Could not load the payment window. Please try again.');
       return;
     }
-    const email = form.email.trim();
     const rzp = new Razorpay({
       key: rp.keyId,
       order_id: rp.orderId,
@@ -236,7 +262,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
       currency: rp.currency,
       name: 'Pastels Dazzle',
       description: `Order ${result.order.orderNumber}`,
-      prefill: { name: form.name.trim(), email, contact: form.phone.trim() },
+      prefill: { name: form.name.trim(), email: form.email.trim() || undefined, contact: form.phone.trim() },
       theme: { color: '#8C4A3B' },
       handler: async (r: RazorpaySuccess) => {
         setBusy('verifying');
@@ -249,7 +275,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
               razorpaySignature: r.razorpay_signature,
             }),
           });
-          finish(result, email);
+          finish(result);
         } catch (e) {
           setBusy(false);
           setError(
@@ -278,7 +304,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
     if (busy) return;
     setError(null);
     setBusy('placing');
-    const customer = { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() };
+    const customer = { name: form.name.trim(), email: form.email.trim() || undefined, phone: form.phone.trim() };
     try {
       const result = await storeApi<CheckoutResult>('/api/checkout', {
         method: 'POST',
@@ -307,7 +333,7 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
         setPending(result);
         await openPayment(result);
       } else {
-        finish(result, customer.email);
+        finish(result);
       }
     } catch (err) {
       setBusy(false);
@@ -360,46 +386,79 @@ export function Checkout({ cart, onBack, onComplete }: CheckoutProps) {
         <ArrowLeft size={14} /> Back to bag
       </button>
 
+      <p className="checkout-guest">
+        <strong>Guest checkout.</strong> No account or password needed.
+      </p>
+
       <fieldset className="checkout-section" disabled={!!busy}>
         <legend>Contact</legend>
-        <input className="checkout-input" placeholder="Full name" autoComplete="name" required minLength={2} maxLength={100} value={form.name} onChange={set('name')} />
-        <div className="checkout-row">
-          <input className="checkout-input" type="email" placeholder="Email" autoComplete="email" required maxLength={254} value={form.email} onChange={set('email')} />
+        <Field label="Full name" required>
+          <input className="checkout-input" autoComplete="name" required minLength={2} maxLength={100} value={form.name} onChange={set('name')} />
+        </Field>
+        <Field label="Mobile number" required>
           <input
             className="checkout-input"
             type="tel"
-            placeholder="Mobile (10 digits)"
+            placeholder="10-digit mobile number"
             autoComplete="tel"
             required
-            minLength={10}
             maxLength={16}
+            pattern={MOBILE_PATTERN}
+            title="Enter a valid 10-digit Indian mobile number"
             value={form.phone}
             onChange={set('phone')}
           />
-        </div>
+        </Field>
+        <Field
+          label="Email"
+          hintId="checkout-email-hint"
+          hint="We recommend adding your email. We send order updates by email only."
+        >
+          <input
+            className="checkout-input"
+            type="email"
+            placeholder="you@example.com"
+            autoComplete="email"
+            aria-describedby="checkout-email-hint"
+            maxLength={254}
+            value={form.email}
+            onChange={set('email')}
+          />
+        </Field>
       </fieldset>
 
       <fieldset className="checkout-section" disabled={!!busy}>
         <legend>Shipping address (India)</legend>
-        <input className="checkout-input" placeholder="House / flat, street" autoComplete="address-line1" required minLength={3} maxLength={200} value={form.line1} onChange={set('line1')} />
-        <input className="checkout-input" placeholder="Area, landmark (optional)" autoComplete="address-line2" maxLength={200} value={form.line2} onChange={set('line2')} />
+        <Field label="House / flat, street" required>
+          <input className="checkout-input" autoComplete="address-line1" required minLength={3} maxLength={200} value={form.line1} onChange={set('line1')} />
+        </Field>
+        <Field label="Area, landmark">
+          <input className="checkout-input" autoComplete="address-line2" maxLength={200} value={form.line2} onChange={set('line2')} />
+        </Field>
         <div className="checkout-row">
-          <input className="checkout-input" placeholder="City" autoComplete="address-level2" required minLength={2} maxLength={80} value={form.city} onChange={set('city')} />
-          <input className="checkout-input" placeholder="State" autoComplete="address-level1" required minLength={2} maxLength={80} value={form.state} onChange={set('state')} />
+          <Field label="City" required>
+            <input className="checkout-input" autoComplete="address-level2" required minLength={2} maxLength={80} value={form.city} onChange={set('city')} />
+          </Field>
+          <Field label="State" required>
+            <input className="checkout-input" autoComplete="address-level1" required minLength={2} maxLength={80} value={form.state} onChange={set('state')} />
+          </Field>
         </div>
-        <input
-          className="checkout-input"
-          placeholder="Pincode"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          required
-          pattern="^[1-9][0-9]{5}$"
-          maxLength={6}
-          title="Enter a valid 6-digit pincode"
-          value={form.pincode}
-          onChange={set('pincode')}
-        />
-        <textarea className="checkout-input" placeholder="Order note (optional)" rows={2} maxLength={500} value={form.note} onChange={set('note')} />
+        <Field label="Pincode" required>
+          <input
+            className="checkout-input"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            required
+            pattern="^[1-9][0-9]{5}$"
+            maxLength={6}
+            title="Enter a valid 6-digit pincode"
+            value={form.pincode}
+            onChange={set('pincode')}
+          />
+        </Field>
+        <Field label="Order note">
+          <textarea className="checkout-input" rows={2} maxLength={500} value={form.note} onChange={set('note')} />
+        </Field>
       </fieldset>
 
       <fieldset className="checkout-section" disabled={!!busy}>

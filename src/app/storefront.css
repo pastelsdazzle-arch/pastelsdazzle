@@ -2657,6 +2657,55 @@ section.is-visible [data-scroll-glide] {
   border-color: var(--color-accent-terracotta);
 }
 
+.checkout-guest {
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--color-peach-soft);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-ink-cocoa);
+}
+
+.checkout-guest strong {
+  color: var(--color-ink-espresso);
+}
+
+.checkout-guest a {
+  color: var(--color-accent-terracotta);
+  text-decoration: underline;
+}
+
+.checkout-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.8rem;
+  color: var(--color-ink-espresso);
+}
+
+.checkout-label i {
+  font-style: normal;
+  color: var(--color-accent-terracotta);
+}
+
+.checkout-label small {
+  font-size: 0.74rem;
+  color: var(--color-ink-cocoa);
+}
+
+.checkout-hint {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-ink-cocoa);
+}
+
+/* iPhones zoom the page when a field's text is under 16px */
+@media (max-width: 900px) {
+  .checkout-input {
+    font-size: 16px;
+  }
+}
+
 .checkout-coupon-btn {
   flex: 0 0 auto !important;
   padding: 0 18px;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '@/lib/constants';
 import { config } from '@/lib/config';
-import { email, pageQuery, phone, pincode, trimmed, uuid } from './common';
+import { email, optionalEmail, pageQuery, phone, pincode, trimmed, uuid } from './common';
 import { couponCode } from './marketing';
 
 export const addressInput = z.object({
@@ -25,7 +25,8 @@ export const checkoutInput = z.object({
     )
     .min(1)
     .max(config.maxCartLines),
-  customer: z.object({ name: trimmed(100, 2), email, phone }),
+  /** Guest checkout: mobile and address are required, email is optional. */
+  customer: z.object({ name: trimmed(100, 2), email: optionalEmail, phone }),
   shippingAddress: addressInput,
   paymentMethod: z.enum(PAYMENT_METHODS),
   note: trimmed(500).default(''),
@@ -41,7 +42,8 @@ export const verifyPaymentInput = z.object({
 
 export const trackOrderQuery = z.object({
   number: z.string().trim().min(1).max(20),
-  email,
+  /** The email or mobile number used on the order. */
+  contact: z.union([email, phone], { error: 'Enter the email or mobile number used on the order' }),
 });
 
 export const orderListQuery = z.object({

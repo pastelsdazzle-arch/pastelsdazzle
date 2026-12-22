@@ -19,13 +19,13 @@ export interface Applied {
   freeShipping: boolean;
 }
 
-/** Pure rule check + discount maths. `redeemedByEmail` = how many times this customer already used it. */
-export function evaluateCoupon(c: Coupon, subtotal: number, redeemedByEmail = 0, now = new Date()): Applied {
+/** Pure rule check + discount maths. `redeemedByCustomer` = how many times this customer already used it. */
+export function evaluateCoupon(c: Coupon, subtotal: number, redeemedByCustomer = 0, now = new Date()): Applied {
   if (!c.isActive) throw bad(INVALID);
   if (c.startsAt && c.startsAt > now) throw bad('This coupon is not active yet');
   if (c.expiresAt && c.expiresAt <= now) throw bad('This coupon has expired');
   if (c.usageLimit > 0 && c.usedCount >= c.usageLimit) throw bad('This coupon has been fully redeemed');
-  if (c.perCustomerLimit > 0 && redeemedByEmail >= c.perCustomerLimit) {
+  if (c.perCustomerLimit > 0 && redeemedByCustomer >= c.perCustomerLimit) {
     throw bad('You have already used this coupon', 'coupon_used');
   }
   if (subtotal < c.minSubtotal) {
@@ -45,25 +45,35 @@ export function orderTotals(subtotal: number, applied?: Applied | null) {
   return { subtotal, discount, shippingFee, total: subtotal - discount + shippingFee };
 }
 
-async function redeemedBy(conn: Db, couponId: string, email?: string) {
-  if (!email) return 0;
-  return conn.couponRedemption.count({ where: { couponId, email } });
+/** Who is ordering. Email is optional at checkout, so per-customer limits match on either value. */
+export interface CouponCustomer {
+  email?: string | null;
+  phone?: string | null;
+}
+
+async function redeemedBy(conn: Db, couponId: string, { email, phone }: CouponCustomer) {
+  const who: Prisma.CouponRedemptionWhereInput[] = [];
+  if (email) who.push({ email });
+  if (phone) who.push({ phone });
+  return who.length ? conn.couponRedemption.count({ where: { couponId, OR: who } }) : 0;
 }
 
 /**
  * Inside the checkout transaction: locks the coupon row (so the usage limit can't be oversold by
  * concurrent checkouts), validates it and returns the discount. Record it with `recordRedemption`.
  */
-export async function lockAndApplyCoupon(tx: Tx, code: string, subtotal: number, email: string): Promise<Applied> {
+export async function lockAndApplyCoupon(tx: Tx, code: string, subtotal: number, who: CouponCustomer): Promise<Applied> {
   const found = await tx.coupon.findUnique({ where: { code }, select: { id: true } });
   if (!found) throw bad(INVALID);
   await lockRow(tx, 'coupons', found.id);
   const c = await tx.coupon.findUniqueOrThrow({ where: { id: found.id } });
-  return evaluateCoupon(c, subtotal, await redeemedBy(tx, c.id, email));
+  return evaluateCoupon(c, subtotal, await redeemedBy(tx, c.id, who));
 }
 
-export async function recordRedemption(tx: Tx, applied: Applied, orderId: string, email: string) {
-  await tx.couponRedemption.create({ data: { couponId: applied.couponId, orderId, email, discount: applied.discount } });
+export async function recordRedemption(tx: Tx, applied: Applied, orderId: string, who: CouponCustomer) {
+  await tx.couponRedemption.create({
+    data: { couponId: applied.couponId, orderId, email: who.email ?? null, phone: who.phone ?? null, discount: applied.discount },
+  });
   await tx.coupon.update({ where: { id: applied.couponId }, data: { usedCount: { increment: 1 } } });
 }
 
@@ -76,7 +86,7 @@ export async function releaseRedemption(tx: Tx, orderId: string) {
 }
 
 /** Public "apply coupon" preview: prices the cart from the database, never from client numbers. */
-export async function previewCoupon(code: string, items: { variantId: string; quantity: number }[], email?: string) {
+export async function previewCoupon(code: string, items: { variantId: string; quantity: number }[], who: CouponCustomer = {}) {
   const ids = [...new Set(items.map((i) => i.variantId))];
   const rows = await prisma.productVariant.findMany({
     where: { id: { in: ids } },
@@ -91,7 +101,7 @@ export async function previewCoupon(code: string, items: { variantId: string; qu
 
   const c = await prisma.coupon.findUnique({ where: { code } });
   if (!c) throw bad(INVALID);
-  const applied = evaluateCoupon(c, subtotal, await redeemedBy(prisma, c.id, email));
+  const applied = evaluateCoupon(c, subtotal, await redeemedBy(prisma, c.id, who));
   return { code: applied.code, description: c.description, ...orderTotals(subtotal, applied), freeShipping: applied.freeShipping };
 }
 

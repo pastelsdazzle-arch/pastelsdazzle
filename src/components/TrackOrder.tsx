@@ -48,11 +48,11 @@ export function TrackOrderModal({
   initial,
   onClose,
 }: {
-  initial?: { number?: string; email?: string };
+  initial?: { number?: string; contact?: string };
   onClose: () => void;
 }) {
   const [number, setNumber] = useState(initial?.number ?? '');
-  const [email, setEmail] = useState(initial?.email ?? '');
+  const [contact, setContact] = useState(initial?.contact ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<TrackedOrder | null>(null);
@@ -62,7 +62,7 @@ export function TrackOrderModal({
     setBusy(true);
     setError(null);
     try {
-      const qs = new URLSearchParams({ number: number.trim(), email: email.trim() });
+      const qs = new URLSearchParams({ number: number.trim(), contact: contact.trim() });
       const r = await storeApi<{ order: TrackedOrder }>(`/api/orders/track?${qs}`);
       setOrder(r.order);
     } catch (err) {
@@ -93,12 +93,12 @@ export function TrackOrderModal({
           Track your order
         </h3>
         <p className="checkout-muted" style={{ marginBottom: 18 }}>
-          Enter the order number from your confirmation (e.g. PD-1001) and the email you ordered with.
+          Enter the order number from your confirmation (e.g. PD-1001) and the email or mobile number you ordered with.
         </p>
 
         <form onSubmit={lookup} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <input className="checkout-input" placeholder="Order number" required maxLength={20} value={number} onChange={(e) => setNumber(e.target.value)} />
-          <input className="checkout-input" type="email" placeholder="Email address" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="checkout-input" placeholder="Email or mobile number" required maxLength={254} value={contact} onChange={(e) => setContact(e.target.value)} />
           <button type="submit" className="btn-primary" disabled={busy}>
             {busy ? 'Looking up…' : 'Track order'}
           </button>

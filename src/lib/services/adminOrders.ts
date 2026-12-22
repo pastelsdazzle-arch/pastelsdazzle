@@ -49,7 +49,7 @@ export interface AdminOrderRow {
   number: number;
   createdAt: Date;
   customerName: string;
-  email: string;
+  email: string | null;
   phone: string;
   status: string;
   paymentStatus: string;
@@ -105,11 +105,11 @@ export async function getAdminOrder(id: string) {
   return { order: { ...o, shippingAddress: o.shippingAddress as unknown as ShippingAddress }, items, events, customer };
 }
 
-/** Public order tracking: needs order number + matching email; exposes no address/phone. */
-export async function trackOrder(number: number, email: string) {
+/** Public order tracking: needs order number + the email or mobile on it; exposes no address/phone. */
+export async function trackOrder(number: number, contact: string) {
   const o = await prisma.order.findFirst({
-    // Emails are stored lower-cased and the validator lower-cases input: exact match (no LIKE wildcards).
-    where: { number, email: email.toLowerCase() },
+    // The validator normalises both the way they are stored: exact match (no LIKE wildcards).
+    where: contact.includes('@') ? { number, email: contact } : { number, phone: contact },
     include: {
       items: { select: { name: true, colorName: true, quantity: true, unitPrice: true, imageUrl: true } },
       events: { orderBy: { createdAt: 'asc' }, select: { type: true, toStatus: true, createdAt: true } },

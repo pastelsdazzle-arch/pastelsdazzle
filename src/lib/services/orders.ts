@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Order } from '@prisma/client';
+import type { Customer, Order } from '@prisma/client';
 import { lockRow, prisma, Prisma, transaction, type Tx } from '@/lib/db';
 import type { AdminIdentity } from '@/lib/auth/guard';
 import { runAfter } from '@/lib/after';
@@ -58,6 +58,39 @@ async function restock(tx: Tx, orderId: string) {
 }
 
 /* ───────────────────────── checkout ───────────────────────── */
+
+/**
+ * Finds or creates the customer record for a guest order. Email identifies the customer when given;
+ * otherwise the mobile number does. Details typed at checkout are unverified, so they never reveal
+ * or change the email already on a record.
+ */
+async function resolveCustomer(tx: Tx, c: CheckoutInput['customer']): Promise<Customer> {
+  // Serialise orders from the same number, so two at once cannot create the customer twice.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`customer:${c.phone}`}))`;
+
+  // Checked on both values: leaving the email out (or changing it) must not get around a block.
+  const blocked = await tx.customer.findFirst({
+    where: { isBlocked: true, OR: [{ phone: c.phone }, ...(c.email ? [{ email: c.email }] : [])] },
+    select: { id: true },
+  });
+  if (blocked) throw forbidden('We are unable to process this order');
+
+  if (!c.email) {
+    const known = await tx.customer.findFirst({ where: { phone: c.phone }, orderBy: { updatedAt: 'desc' } });
+    if (!known) return tx.customer.create({ data: { name: c.name, phone: c.phone } });
+    // Without an email the phone is all we know them by, so their latest name is the right one.
+    return known.email ? known : tx.customer.update({ where: { id: known.id }, data: { name: c.name, updatedAt: new Date() } });
+  }
+
+  const details = { name: c.name, phone: c.phone, updatedAt: new Date() };
+  const known = await tx.customer.findUnique({ where: { email: c.email }, select: { id: true } });
+  if (!known) {
+    // Ordered before without an email: keep one record and add the email to it.
+    const guest = await tx.customer.findFirst({ where: { phone: c.phone, email: null }, select: { id: true } });
+    if (guest) return tx.customer.update({ where: { id: guest.id }, data: { ...details, email: c.email } });
+  }
+  return tx.customer.upsert({ where: { email: c.email }, create: { ...details, email: c.email }, update: details });
+}
 
 export interface CheckoutResult {
   order: {
@@ -141,19 +174,14 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       });
 
       const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-      const customerEmail = input.customer.email;
-      const applied = input.couponCode ? await lockAndApplyCoupon(tx, input.couponCode, subtotal, customerEmail) : null;
+      const who = { email: input.customer.email ?? null, phone: input.customer.phone };
+      const applied = input.couponCode ? await lockAndApplyCoupon(tx, input.couponCode, subtotal, who) : null;
       const totals = computeTotals(subtotal, applied);
       if (input.paymentMethod === 'cod' && totals.total > config.codMaxTotal) {
         throw new ApiError(400, 'Cash on Delivery is not available for orders of this value. Please pay online.', 'cod_limit');
       }
 
-      const customer = await tx.customer.upsert({
-        where: { email: customerEmail },
-        create: { email: customerEmail, name: input.customer.name, phone: input.customer.phone },
-        update: { name: input.customer.name, phone: input.customer.phone, updatedAt: new Date() },
-      });
-      if (customer.isBlocked) throw forbidden('We are unable to process this order');
+      const customer = await resolveCustomer(tx, input.customer);
 
       // Atomic, race-free stock reservation: the row only changes if enough stock is left.
       for (const l of lines) {
@@ -174,7 +202,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       const order = await tx.order.create({
         data: {
           customerId: customer.id,
-          email: customerEmail,
+          email: who.email,
           phone: input.customer.phone,
           status: isCod ? 'confirmed' : 'pending',
           paymentStatus: 'pending',
@@ -193,7 +221,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
         },
       });
 
-      if (applied) await recordRedemption(tx, applied, order.id, customerEmail);
+      if (applied) await recordRedemption(tx, applied, order.id, who);
 
       await tx.orderItem.createMany({
         data: lines.map((l) => ({

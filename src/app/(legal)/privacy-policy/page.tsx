@@ -23,8 +23,8 @@ export default function PrivacyPolicyPage() {
       <h2>Information we collect</h2>
       <ul>
         <li>
-          <strong>Order details:</strong> your name, email address, mobile number and delivery address, and the products you
-          order.
+          <strong>Order details:</strong> your name, mobile number and delivery address, your email address if you choose to give it, and the
+          products you order.
         </li>
         <li>
           <strong>Payment information:</strong> online payments are handled by Razorpay. We never see or store your card, UPI or
