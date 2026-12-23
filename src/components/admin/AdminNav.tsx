@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Clapperboard, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Menu, MessageSquareQuote, Package, ShoppingBag, TicketPercent, Users, X,
+  Clapperboard, ExternalLink, FolderOpen, LayoutDashboard, LoaderCircle, LogOut, Menu, MessageSquareQuote, Package, ShoppingBag, TicketPercent, Users, X,
 } from 'lucide-react';
-import { api } from './ui';
+import { api, ApiFail, toast } from './ui';
 
 const GROUPS = [
   { title: '', links: [['/admin', 'Home', LayoutDashboard]] },
@@ -23,6 +23,18 @@ const Brand = () => (
 export function AdminNav({ name, email, toShip }: { name: string; email: string; toShip: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const signOut = async () => {
+    setLeaving(true); // stays on until the sign-in page has loaded
+    try {
+      await api('/api/admin/auth/logout', { method: 'POST', body: {} });
+      window.location.href = '/admin/login';
+    } catch (e) {
+      if (e instanceof ApiFail && e.status === 401) return; // already signed out: api() is opening the sign-in page
+      setLeaving(false);
+      toast('Could not sign you out. Please check your internet and try again.', 'err');
+    }
+  };
   const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
 
   useEffect(() => {
@@ -75,12 +87,11 @@ export function AdminNav({ name, email, toShip }: { name: string; email: string;
           <button
             type="button"
             className="nav"
-            onClick={async () => {
-              await api('/api/admin/auth/logout', { method: 'POST', body: {} }).catch(() => {});
-              window.location.href = '/admin/login';
-            }}
+            disabled={leaving}
+            aria-live="polite"
+            onClick={signOut}
           >
-            <LogOut size={18} /> Sign out
+            {leaving ? <LoaderCircle size={18} className="adm-spin" /> : <LogOut size={18} />} {leaving ? 'Signing out…' : 'Sign out'}
           </button>
           <div className="who">
             <span className="adm-ava" aria-hidden="true">{(name || email).slice(0, 1).toUpperCase()}</span>

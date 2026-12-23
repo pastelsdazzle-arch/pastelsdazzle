@@ -28,6 +28,9 @@
 .adm-side .grp { padding: 14px 12px 5px; font-size: 11.5px; font-weight: 600; color: var(--mute); }
 .adm-side .nav { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 10px; color: var(--ink-2); font: inherit; font-weight: 500; text-align: left; text-decoration: none; }
 .adm-side .nav:hover { background: var(--soft); color: var(--ink); }
+.adm-side .nav:disabled { background: var(--soft); color: var(--ink); cursor: progress; }
+.adm-spin { animation: adm-spin .8s linear infinite; }
+@keyframes adm-spin { to { transform: rotate(360deg); } }
 .adm-side .nav.on { background: var(--brand-soft); color: var(--brand-d); font-weight: 600; }
 .adm-side .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 600; text-align: center; }
 .adm-side .foot { margin-top: auto; padding-top: 14px; }
