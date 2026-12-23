@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Clapperboard, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Menu, MessageSquareQuote, Package, Settings, ShoppingBag, TicketPercent, Users, X,
+  Clapperboard, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Menu, MessageSquareQuote, Package, ShoppingBag, TicketPercent, Users, X,
 } from 'lucide-react';
 import { api } from './ui';
 
@@ -72,7 +72,6 @@ export function AdminNav({ name, email, toShip }: { name: string; email: string;
           <a className="nav" href="/" target="_blank" rel="noopener">
             <ExternalLink size={18} /> View shop
           </a>
-          {link('/admin/account', 'Password', Settings)}
           <button
             type="button"
             className="nav"

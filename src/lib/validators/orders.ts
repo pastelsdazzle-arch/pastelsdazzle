@@ -90,9 +90,4 @@ export const loginInput = z.object({
   password: z.string().min(1).max(200),
 });
 
-export const changePasswordInput = z.object({
-  currentPassword: z.string().min(1).max(200),
-  newPassword: z.string().min(10, 'Use at least 10 characters').max(200),
-});
-
 export const paymentStatusInput = z.object({ razorpayOrderId: z.string().regex(/^order_[A-Za-z0-9]{6,40}$/) });

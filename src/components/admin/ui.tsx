@@ -12,7 +12,7 @@ export class ApiFail extends Error {
 
 const FIELD_NAMES: Record<string, string> = {
   compareAtPrice: 'Original price', categoryId: 'Category', sku: 'Product code', colorName: 'Colour name', colorHex: 'Colour', slug: 'Web address',
-  posterUrl: 'Cover image', linkUrl: 'Link', trackingUrl: 'Tracking link', newPassword: 'New password', currentPassword: 'Current password',
+  posterUrl: 'Cover image', linkUrl: 'Link', trackingUrl: 'Tracking link',
 };
 const fieldName = (path: string) => {
   const last = String(path).split('.').filter((x) => !/^\d+$/.test(x)).pop() ?? '';
