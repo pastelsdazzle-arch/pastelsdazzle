@@ -1,86 +1,65 @@
 import type { Metadata } from 'next';
-import { Fill, Prose } from '@/components/legal/Prose';
-import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
-import { business, isPlaceholder } from '@/lib/business';
+import Link from 'next/link';
+import { Mail, Phone } from 'lucide-react';
+import { BrandIcon } from '@/components/BrandIcons';
+import { Prose, RegisteredDetails } from '@/components/legal/Prose';
+import { business, MAIL_URL, PHONE_URL, WHATSAPP_URL } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'Contact Us — Pastels Dazzle',
-  description: 'Get in touch with Pastels Dazzle for orders, returns and enquiries.',
+  description: 'Contact Pastels Dazzle by WhatsApp, phone or email for orders, bulk gifting and questions.',
   alternates: { canonical: '/contact' },
 };
 
-const digits = (v: string) => v.replace(/[^\d+]/g, '');
-
-function Card({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-line bg-peach-soft p-5">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
-      <div className="text-[0.95rem] text-espresso">{children}</div>
-    </div>
-  );
-}
+const CHANNELS = [
+  { label: 'WhatsApp', value: business.whatsapp, href: WHATSAPP_URL, icon: <BrandIcon name="whatsapp" size={22} /> },
+  { label: 'Call', value: business.phone, href: PHONE_URL, icon: <Phone size={22} /> },
+  { label: 'Email', value: business.email, href: MAIL_URL, icon: <Mail size={22} /> },
+  { label: 'Instagram', value: '@pastels_dazzle', href: business.instagram, icon: <BrandIcon name="instagram" size={22} /> },
+];
 
 export default function ContactPage() {
-  const ready = (v: string) => !isPlaceholder(v);
   return (
     <Prose
       title="Contact Us"
       intro={
-        <p>
-          We&apos;d love to hear from you — whether it&apos;s a question about a bag, help with an order, or a bulk / wedding
-          gifting enquiry.
+        <p className="text-center">
+          Questions about a bag, help with an order, or a bulk or wedding gifting enquiry: we would love to hear from you.
         </p>
       }
     >
-      <div className="not-prose mb-8 grid gap-4 sm:grid-cols-2">
-        <Card label="Email">
-          {ready(business.email) ? <a href={`mailto:${business.email}`}>{business.email}</a> : <Fill>{business.email}</Fill>}
-        </Card>
-        <Card label="Phone">
-          {ready(business.phone) ? <a href={`tel:${digits(business.phone)}`}>{business.phone}</a> : <Fill>{business.phone}</Fill>}
-        </Card>
-        <Card label="WhatsApp">
-          {ready(business.whatsapp) ? (
-            <a href={`https://wa.me/${digits(business.whatsapp).replace('+', '')}`} rel="noopener noreferrer" target="_blank">
-              {business.whatsapp}
-            </a>
-          ) : (
-            <Fill>{business.whatsapp}</Fill>
-          )}
-        </Card>
-        <Card label="Instagram">
-          {ready(business.instagram) ? (
-            <a href={business.instagram} rel="noopener noreferrer" target="_blank">
-              {business.instagram.replace(/^https:\/\/(www\.)?/, '')}
-            </a>
-          ) : (
-            <Fill>{business.instagram}</Fill>
-          )}
-        </Card>
+      <div className="my-9 grid gap-4 sm:grid-cols-2">
+        {CHANNELS.map((c) => (
+          <a
+            key={c.label}
+            href={c.href}
+            {...(c.href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            className="flex items-center gap-4 rounded-xl border border-line bg-cream p-5 !no-underline transition-colors hover:border-terracotta"
+          >
+            {c.icon}
+            <span className="min-w-0">
+              <span className="block text-sm text-cocoa">{c.label}</span>
+              <span className="block break-words font-semibold text-espresso">{c.value}</span>
+            </span>
+          </a>
+        ))}
       </div>
 
-      <h2>Business hours</h2>
-      <p>{business.hours}. We reply to emails within one business day.</p>
+      <h2>When you will hear back</h2>
+      <p>We usually reply within 24–48 hours. WhatsApp is the quickest way to reach us.</p>
 
-      <h2>Registered address</h2>
+      <h2>Help with an order</h2>
       <p>
-        <Fill>{business.legalName}</Fill>
-        <br />
-        <Fill>{business.address}</Fill>
-        <br />
-        GSTIN: <Fill>{business.gstin}</Fill>
+        Please include your order number (for example PD-1001). If something arrived damaged, contact us within 48 hours of
+        delivery with photos and your unboxing video, as explained in our <Link href="/refund-policy">Refund Policy</Link>.
       </p>
 
-      <h2>Order help</h2>
+      <h2>Quick answers</h2>
       <p>
-        Please include your order number (for example PD-1001) when you write to us.
-        {ORDER_TRACKING_ENABLED && (
-          <>
-            {' '}
-            You can check your order status any time with <strong>Track Your Order</strong> in the site footer.
-          </>
-        )}
+        Delivery times, custom orders, bulk gifting and more are covered in our <Link href="/faqs">FAQs</Link>.
       </p>
+
+      <RegisteredDetails heading="Registered address" />
     </Prose>
   );
 }

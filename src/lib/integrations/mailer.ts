@@ -1,10 +1,13 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import { business } from '@/lib/business';
 import { config, mailConfigured } from '@/lib/config';
 
 export interface EmailMessage {
   to: { email: string; name?: string };
   subject: string;
   html: string;
+  /** Where replies go; the shop's own inbox unless set. */
+  replyTo?: string;
 }
 
 let transporter: Transporter | null = null;
@@ -43,6 +46,7 @@ export async function sendEmail(msg: EmailMessage): Promise<boolean> {
     await getTransporter().sendMail({
       from: { address: config.mail.fromAddress, name: config.mail.fromName },
       to: { address: msg.to.email, name: msg.to.name ?? '' },
+      replyTo: msg.replyTo ?? business.email,
       subject: msg.subject,
       html: msg.html,
     });

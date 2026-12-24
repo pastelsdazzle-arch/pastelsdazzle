@@ -1,92 +1,91 @@
 import type { Metadata } from 'next';
-import { Fill, Prose } from '@/components/legal/Prose';
-import { business } from '@/lib/business';
+import { ContactLines, Prose } from '@/components/legal/Prose';
+import { business, MAIL_URL } from '@/lib/business';
 import { config } from '@/lib/config';
 
 export const metadata: Metadata = {
-  title: 'Cancellation, Return & Refund Policy — Pastels Dazzle',
-  description: 'How to cancel an order, return a product and receive a refund at Pastels Dazzle.',
+  title: 'Return & Refund Policy — Pastels Dazzle',
+  description: 'Returns, damaged products, cancellations and refunds at Pastels Dazzle.',
   alternates: { canonical: '/refund-policy' },
 };
 
 export default function RefundPolicyPage() {
   return (
     <Prose
-      title="Cancellation, Return & Refund Policy"
+      title="Return & Refund Policy"
+      updated
       intro={
         <p>
-          We want you to love your {business.brand} piece. If something isn&apos;t right, here is how cancellations, returns and
-          refunds work.
+          At {business.brand}, we take great care in choosing, checking and delivering every piece. Please read this policy before
+          you order.
         </p>
       }
     >
-      <h2>Cancelling an order</h2>
-      <ul>
-        <li>
-          You can cancel an order <strong>before it is dispatched</strong> by emailing <Fill>{business.email}</Fill> or messaging
-          us on WhatsApp at <Fill>{business.whatsapp}</Fill> with your order number.
-        </li>
-        <li>Once an order has been dispatched it can no longer be cancelled, but it may be eligible for a return (see below).</li>
-        <li>
-          Online payments that are not completed within {config.pendingOrderTtlMinutes} minutes are cancelled automatically and
-          no money is taken.
-        </li>
-        <li>
-          We may cancel an order if an item is out of stock, the pincode is not serviceable, or we suspect fraud. If you have
-          already paid, you will receive a full refund.
-        </li>
-      </ul>
-
-      <h2>Returns</h2>
+      <h2>No returns or exchanges</h2>
       <p>
-        Because our bags are handcrafted, we accept returns only in the following cases, reported within{' '}
-        <strong>[48 hours] of delivery</strong>:
-      </p>
-      <ul>
-        <li>the product arrived damaged or defective;</li>
-        <li>you received the wrong product, colour or quantity.</li>
-      </ul>
-      <p>To request a return, email us your order number with clear photos and, if possible, an unboxing video.</p>
-      <h3>Items that cannot be returned</h3>
-      <ul>
-        <li>products that have been used, altered or damaged after delivery;</li>
-        <li>products without their original tags, dust bag and packaging;</li>
-        <li>customised, personalised or made-to-order pieces (unless they arrived damaged or defective);</li>
-        <li>items bought on clearance or marked &quot;non-returnable&quot;.</li>
-      </ul>
-      <p>
-        Natural variations in colour, texture, beadwork and embroidery are a feature of handmade products and are not treated as
-        defects. Colours may look slightly different on different screens.
+        Because of the nature of our products, and to maintain hygiene standards, <strong>we do not accept returns or
+        exchanges</strong> once an item has been delivered. The only exception is an item that arrives damaged, defective or
+        incorrect, as explained below.
       </p>
 
-      <h2>Exchanges</h2>
+      <h2>Quality assurance</h2>
+      <p>Every product is inspected before it ships and packed securely so that it reaches you in perfect condition.</p>
+
+      <h2>Damaged, defective or incorrect products</h2>
+      <p>If there is a problem with what you received:</p>
+      <ul>
+        <li>
+          contact us <strong>within 48 hours of delivery</strong> with your order number and clear photos of the product and
+          packaging;
+        </li>
+        <li>
+          include an <strong>unboxing video</strong>. It is required for every claim, so please record yourself opening the parcel.
+        </li>
+      </ul>
+      <p>We will then:</p>
+      <ul>
+        <li>review your case promptly;</li>
+        <li>arrange a replacement if the item was damaged in shipping, defective or incorrect;</li>
+        <li>refund you if a replacement is not available.</li>
+      </ul>
       <p>
-        For an approved return, we can send a replacement of the same product (subject to stock) or issue a refund — whichever you
-        prefer. [Exchanges for a different design are offered at our discretion.]
+        Small variations in colour, texture and embellishment are natural in handcrafted products and are not defects. Colours can
+        also look slightly different from one screen to another.
       </p>
+      <ContactLines />
+
+      <h2>Order carefully</h2>
+      <ul>
+        <li>Please go through the product description, images and specifications before ordering.</li>
+        <li>If you are unsure about anything, ask us before you buy.</li>
+        <li>
+          <strong>Once placed, an order cannot be cancelled</strong> for any reason.
+        </li>
+      </ul>
 
       <h2>Refunds</h2>
       <ul>
-        <li>Approved refunds are processed within <strong>[5–7] business days</strong> of the return reaching us and passing a quality check.</li>
         <li>
-          Payments are refunded to the original payment method through Razorpay. Your bank may take a further
-          5–7 business days to show the credit.
+          If we cannot fulfil your order, for example because an item is out of stock or your pincode cannot be served, we will
+          cancel it and refund the full amount you paid.
         </li>
-        <li>Shipping charges are refunded only if the return is due to our error (damaged, defective or wrong item).</li>
+        <li>
+          Refunds go back to your original payment method through Razorpay. The amount can take 5–7 business days to appear with
+          your bank.
+        </li>
+        <li>
+          An order whose payment is not completed within {config.pendingOrderTtlMinutes} minutes closes by itself. If money was
+          taken for an order that was not confirmed, contact us and we will put it right.
+        </li>
       </ul>
 
-      <h2>Return shipping</h2>
-      <p>
-        Where possible we arrange a reverse pickup at no cost to you. If reverse pickup is not available for your pincode, we will
-        ask you to ship the product to us and reimburse reasonable shipping costs for approved returns.
-      </p>
-      <p>
-        Return address: <Fill>{business.address}</Fill>
-      </p>
+      <h2>Bulk orders</h2>
+      <p>For bulk or custom requirements, please contact us in advance so that we can meet your expectations.</p>
 
-      <h2>Contact</h2>
+      <h2>Questions?</h2>
       <p>
-        Email <Fill>{business.email}</Fill> or call / WhatsApp <Fill>{business.phone}</Fill>, {business.hours}.
+        Write to us at <a href={MAIL_URL}>{business.email}</a> and we will be happy to help. Nothing in this policy limits the
+        rights you have under Indian consumer law.
       </p>
     </Prose>
   );

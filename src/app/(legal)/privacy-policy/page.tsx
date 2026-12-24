@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { Fill, Prose } from '@/components/legal/Prose';
-import { business } from '@/lib/business';
+import { ContactLines, Prose, RegisteredDetails } from '@/components/legal/Prose';
+import { business, isPlaceholder, MAIL_URL } from '@/lib/business';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy — Pastels Dazzle',
@@ -12,90 +12,97 @@ export default function PrivacyPolicyPage() {
   return (
     <Prose
       title="Privacy Policy"
+      updated
       intro={
         <p>
-          This policy explains how <Fill>{business.legalName}</Fill> (&quot;{business.brand}&quot;, &quot;we&quot;, &quot;us&quot;)
-          collects, uses and protects your personal information when you visit our website or place an order. We follow the
-          Information Technology Act, 2000 and the Digital Personal Data Protection Act, 2023.
+          This policy describes how {business.brand} (&quot;we&quot;, &quot;us&quot;) collects, uses and shares your personal
+          information when you visit this website or buy from it.
         </p>
       }
     >
-      <h2>Information we collect</h2>
+      <h2>Contact</h2>
+      <p>
+        If you have questions after reading this policy, want to know more about our privacy practices, or would like to make a
+        complaint, email us at <a href={MAIL_URL}>{business.email}</a>.
+      </p>
+
+      <h2>Collecting personal information</h2>
+      <p>We collect only what we need to run the shop:</p>
       <ul>
         <li>
-          <strong>Order details:</strong> your name, mobile number and delivery address, your email address if you choose to give it, and the
-          products you order.
+          <strong>Order details:</strong> your name, mobile number, delivery address, the products you order and, if you choose to
+          give it, your email address.
         </li>
         <li>
-          <strong>Payment information:</strong> online payments are handled by Razorpay. We never see or store your card, UPI or
-          net-banking details — we only receive a payment reference and status.
+          <strong>Payment information:</strong> payments are handled by Razorpay. We never see or store your card, UPI or
+          net-banking details; we receive only a payment reference and status.
         </li>
         <li>
-          <strong>Messages:</strong> anything you send us by email, phone or WhatsApp.
+          <strong>Email sign-up:</strong> the email address you enter in the website footer.
+        </li>
+        <li>
+          <strong>Messages:</strong> anything you send us by email, phone, WhatsApp or social media.
         </li>
         <li>
           <strong>Technical data:</strong> basic information such as your IP address and browser type, used to keep the site secure
           and prevent abuse.
         </li>
       </ul>
-      <p>
-        We do not require you to create an account. Your shopping bag and wishlist are saved only in your own browser.
-      </p>
 
-      <h2>How we use it</h2>
+      <h2>Using personal information</h2>
       <ul>
-        <li>to process, ship and support your orders, including order confirmation and shipping emails;</li>
-        <li>to handle cancellations, returns and refunds;</li>
+        <li>to process, ship and support your orders, including order emails;</li>
+        <li>to handle damage claims and refunds;</li>
+        <li>to tell you about new collections and offers, only if you signed up for them;</li>
         <li>to prevent fraud and keep the website secure;</li>
         <li>to meet legal, tax and accounting requirements.</li>
       </ul>
-      <p>We do not sell or rent your personal information, and we do not send marketing messages without your consent.</p>
+      <p>You can stop receiving news from us at any time by emailing us.</p>
 
-      <h2>Who we share it with</h2>
-      <p>Only with trusted service providers who need it to run the shop, and only for that purpose:</p>
+      <h2>Sharing personal information</h2>
+      <p>
+        We do not sell or rent your personal information. We share it only with the service providers who help us run the shop, and
+        only for that purpose:
+      </p>
       <ul>
-        <li>Razorpay — payment processing;</li>
-        <li>our courier partners — delivering your order;</li>
-        <li>Brevo — sending order emails;</li>
-        <li>Vercel and Neon — secure website hosting and database storage;</li>
-        <li>government or law-enforcement authorities, when required by law.</li>
+        <li>Razorpay, for payments;</li>
+        <li>our courier partners, to deliver your order;</li>
+        <li>Brevo and Google (Gmail), for email;</li>
+        <li>Vercel and Neon, for website hosting and data storage;</li>
+        <li>government or law-enforcement authorities, when the law requires it.</li>
       </ul>
 
       <h2>Cookies</h2>
       <p>
-        Our store does not use advertising or tracking cookies. Your bag and wishlist are kept in your browser&apos;s local
-        storage, which you can clear at any time from your browser settings.
+        This store does not use advertising or tracking cookies. Your bag and wishlist are kept in your own browser, and you can
+        clear them at any time from your browser settings.
       </p>
 
-      <h2>How long we keep it</h2>
+      <h2>Keeping your information</h2>
       <p>
-        We keep order records for as long as required by tax and accounting laws (generally up to 8 years), and other information
-        only as long as needed for the purposes above.
-      </p>
-
-      <h2>Security</h2>
-      <p>
-        All traffic is encrypted (HTTPS). Access to customer data is limited to authorised staff with protected accounts. No
-        system is perfectly secure, but we take reasonable measures to protect your information.
+        We keep order records for as long as tax and accounting laws require (generally up to 8 years), and other information only
+        for as long as it is needed for the purposes above. Traffic to this site is encrypted, and only authorised staff can see
+        customer data. No system is perfectly secure, but we take reasonable measures to protect your information.
       </p>
 
       <h2>Your rights</h2>
       <p>
-        You can ask us to access, correct or delete your personal information, or withdraw any consent you have given, by writing to{' '}
-        <Fill>{business.email}</Fill>. We will respond within 30 days. Some information may need to be kept to meet legal obligations.
+        You can ask us to show you, correct or delete your personal information, or withdraw a consent you gave, by emailing{' '}
+        <a href={MAIL_URL}>{business.email}</a>. We will respond within 30 days. Some records may have to be kept to meet legal
+        obligations.
       </p>
 
-      <h2>Grievance officer</h2>
+      <h2>Complaints</h2>
       <p>
-        <Fill>{business.grievanceOfficer}</Fill>
-        <br />
-        <Fill>{business.legalName}</Fill>, <Fill>{business.address}</Fill>
-        <br />
-        Email: <Fill>{business.email}</Fill> · Phone: <Fill>{business.phone}</Fill>
+        {isPlaceholder(business.grievanceOfficer)
+          ? 'If you have a complaint about how your information is handled, contact us:'
+          : `Our grievance officer is ${business.grievanceOfficer}. You can reach them here:`}
       </p>
+      <ContactLines />
+      <RegisteredDetails heading="Registered details" />
 
-      <h2>Changes to this policy</h2>
-      <p>We may update this policy from time to time. The latest version will always be on this page, with the date it was updated.</p>
+      <h2>Changes</h2>
+      <p>We may update this policy from time to time. The latest version is always on this page.</p>
     </Prose>
   );
 }

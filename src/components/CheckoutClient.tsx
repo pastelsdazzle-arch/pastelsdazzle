@@ -256,7 +256,7 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
   if (!ready || busy === 'done') {
     return (
       <>
-        <SiteHeader />
+        <SiteHeader chat={false} />
         <main className="container checkout-page checkout-loading" aria-busy="true">
           <Loader2 size={22} className="spin" />
         </main>
@@ -267,7 +267,7 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
   if (cart.length === 0) {
     return (
       <>
-        <SiteHeader />
+        <SiteHeader chat={false} />
         <main className="order-done">
           <div className="order-done-head">
             <h1 className="font-serif">Your bag is empty</h1>
@@ -283,7 +283,7 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader chat={false} />
       <main className="container checkout-page">
         <h1 className="font-serif">Checkout</h1>
         <form className="checkout-grid" onSubmit={placeOrder}>

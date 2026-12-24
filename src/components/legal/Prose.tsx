@@ -1,37 +1,70 @@
 import type { ReactNode } from 'react';
-import { business, isPlaceholder } from '@/lib/business';
+import { business, isPlaceholder, MAIL_URL, PHONE_URL, WHATSAPP_URL } from '@/lib/business';
 
-/** Readable long-form typography for policy pages (Tailwind only, no plugin). */
-export function Prose({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+/** Page title plus readable long-form typography for the information pages (Tailwind only, no plugin). */
+export function Prose({
+  title,
+  intro,
+  updated = false,
+  children,
+}: {
+  title: string;
+  intro?: ReactNode;
+  /** Shows the "last updated" date (policies). */
+  updated?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <article className="rounded-2xl border border-line bg-cream px-6 py-8 shadow-[0_12px_36px_-10px_rgba(35,25,23,0.06)] sm:px-10 sm:py-10">
-      <h1 className="font-display text-3xl font-normal leading-tight text-espresso sm:text-4xl">{title}</h1>
-      <p className="mt-2 text-xs uppercase tracking-[0.14em] text-muted">Last updated: {business.lastUpdated}</p>
-      {intro ? <div className="mt-6 text-[0.95rem] leading-7 text-cocoa">{intro}</div> : null}
+    <article>
+      <h1 className="text-center font-display text-3xl font-normal uppercase leading-tight tracking-[0.06em] text-espresso sm:text-4xl">
+        {title}
+      </h1>
       <div
         className={[
-          'mt-6 text-[0.95rem] leading-7 text-cocoa',
-          '[&_h2]:mt-9 [&_h2]:mb-3 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-normal [&_h2]:text-espresso',
-          '[&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:text-espresso',
-          '[&_p]:mb-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5',
+          'mt-9 text-base leading-7 text-cocoa sm:mt-12',
+          '[&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:uppercase [&_h2]:tracking-[0.05em] [&_h2]:text-espresso',
+          '[&_p]:mb-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5',
           '[&_a]:text-terracotta [&_a]:underline [&_a]:underline-offset-2 [&_strong]:text-espresso',
         ].join(' ')}
       >
+        {intro}
         {children}
+        {updated && <p className="mt-10 text-sm text-muted">Last updated: {business.lastUpdated}</p>}
       </div>
     </article>
   );
 }
 
-/**
- * Renders a business detail. Values still in [square brackets] are highlighted so the client can
- * spot everything that needs filling in.
- */
-export function Fill({ children }: { children: string }) {
-  if (!isPlaceholder(children)) return <>{children}</>;
+/** Email, WhatsApp and phone, as used at the end of each policy. */
+export function ContactLines() {
   return (
-    <mark className="rounded bg-amber-100 px-1 text-amber-900" title="Placeholder — replace in src/lib/business.ts">
-      {children}
-    </mark>
+    <ul>
+      <li>
+        <strong>Email:</strong> <a href={MAIL_URL}>{business.email}</a>
+      </li>
+      <li>
+        <strong>WhatsApp:</strong>{' '}
+        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          {business.whatsapp}
+        </a>
+      </li>
+      <li>
+        <strong>Call:</strong> <a href={PHONE_URL}>{business.phone}</a>
+      </li>
+    </ul>
+  );
+}
+
+/** Registered name, address and GSTIN. Shows only what has been filled in in src/lib/business.ts. */
+export function RegisteredDetails({ heading }: { heading: string }) {
+  const lines = [business.legalName, business.address, isPlaceholder(business.gstin) ? '' : `GSTIN: ${business.gstin}`].filter(
+    (l) => l && !isPlaceholder(l)
+  );
+  if (lines.length === 0) return null;
+  return (
+    <>
+      <h2>{heading}</h2>
+      <p className="whitespace-pre-line">{lines.join('\n')}</p>
+    </>
   );
 }

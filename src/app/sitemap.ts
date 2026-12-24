@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { POLICY_LINKS } from '@/lib/business';
+import { INFO_LINKS, POLICY_LINKS } from '@/lib/business';
 import { config } from '@/lib/config';
 import { listProducts } from '@/lib/services/catalogService';
 
@@ -12,6 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${base}/`, changeFrequency: 'daily', priority: 1 },
     ...products.map((p) => ({ url: `${base}/products/${p.slug}`, changeFrequency: 'weekly' as const, priority: 0.8 })),
-    ...POLICY_LINKS.map((l) => ({ url: `${base}${l.href}`, changeFrequency: 'yearly' as const, priority: 0.3 })),
+    ...[...INFO_LINKS, ...POLICY_LINKS].map((l) => ({ url: `${base}${l.href}`, changeFrequency: 'yearly' as const, priority: 0.3 })),
   ];
 }

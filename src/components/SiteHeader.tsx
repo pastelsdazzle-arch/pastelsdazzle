@@ -32,7 +32,16 @@ const MENU = [
  * Shop header. Phones and portrait tablets: menu, centred logo, search and bag icons.
  * Wider screens: logo, links and (from 1200px) an always-visible search box.
  */
-export function SiteHeader({ home = false, products }: { home?: boolean; products?: Product[] }) {
+export function SiteHeader({
+  home = false,
+  chat = true,
+  products,
+}: {
+  home?: boolean;
+  /** Floating contact button; off at checkout, where it would sit over the pay button. */
+  chat?: boolean;
+  products?: Product[];
+}) {
   const { wishlist, totalBagCount, openCart, openTrackOrder, showToast } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -158,7 +167,7 @@ export function SiteHeader({ home = false, products }: { home?: boolean; product
         </div>
       )}
 
-      <WhatsAppButton />
+      {chat && <WhatsAppButton />}
     </>
   );
 }

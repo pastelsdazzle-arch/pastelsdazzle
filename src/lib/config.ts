@@ -12,8 +12,8 @@ export const config = {
   /** Unpaid online orders release their stock after this many minutes. */
   pendingOrderTtlMinutes: int(process.env.PENDING_ORDER_TTL_MINUTES, 30),
   lowStockThreshold: int(process.env.LOW_STOCK_THRESHOLD, 5),
-  deliveryDaysMin: int(process.env.DELIVERY_DAYS_MIN, 3),
-  deliveryDaysMax: int(process.env.DELIVERY_DAYS_MAX, 5),
+  deliveryDaysMin: int(process.env.DELIVERY_DAYS_MIN, 5),
+  deliveryDaysMax: int(process.env.DELIVERY_DAYS_MAX, 7),
   maxCartLines: 20,
   maxQtyPerLine: 10,
   cloudinary: {

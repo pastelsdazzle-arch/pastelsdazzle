@@ -16,10 +16,10 @@ import {
   Truck,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
-import { POLICY_LINKS } from '@/lib/business';
+import { SHIPPING_TIMES } from '@/lib/business';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
-import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { defaultVariant, freeShippingLabel, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
 
@@ -39,7 +39,6 @@ export function ProductDetailClient({
     toggleWishlist,
     openCart,
     cart,
-    openTrackOrder,
     syncCatalog,
   } = useCart();
 
@@ -249,8 +248,8 @@ export function ProductDetailClient({
                 <Truck size={16} />
                 <span>
                   {checkedPincode
-                    ? `Delivers to ${checkedPincode.pincode} in ${checkedPincode.minDays}–${checkedPincode.maxDays} business days.`
-                    : 'Arrives in 3–5 days across India.'}
+                    ? `Delivers to ${checkedPincode.pincode} in ${checkedPincode.minDays}–${checkedPincode.maxDays} business days after dispatch.`
+                    : `Delivered in ${SHIPPING_TIMES.standard} business days after dispatch to most of India.`}
                 </span>
               </div>
               {pincodeOpen && (
@@ -337,13 +336,16 @@ export function ProductDetailClient({
                 ESTIMATED DELIVERY TIME RANGE
               </span>
               <div className="pdp-delivery-row">
-                <strong>India:</strong> 3–5 Business Days
+                <strong>Metro cities:</strong> {SHIPPING_TIMES.metro} Business Days
               </div>
               <div className="pdp-delivery-row">
-                <strong>International:</strong> 6–9 Business Days
+                <strong>Rest of India:</strong> {SHIPPING_TIMES.standard} Business Days
+              </div>
+              <div className="pdp-delivery-row">
+                <strong>Remote areas:</strong> {SHIPPING_TIMES.remote} Business Days
               </div>
               <div className="pdp-delivery-note">
-                We&apos;ll strive to deliver within the estimated range.
+                Counted from dispatch. Orders are usually dispatched in {SHIPPING_TIMES.processing} business days.
               </div>
               <div className="pdp-delivery-urgent">
                 Kindly reach out to us for urgent orders.
@@ -404,10 +406,10 @@ export function ProductDetailClient({
               </ul>
             </div>
 
-            {/* Free Express Delivery & Guarantees moved to the end */}
+            {/* Delivery and guarantees */}
             <div className="pdp-trust-row" style={{ marginTop: 22 }}>
               <div className="pdp-trust-pill">
-                <Truck size={16} /> Free Express Delivery
+                <Truck size={16} /> Free Shipping Over {freeShippingLabel()}
               </div>
               <div className="pdp-trust-pill">
                 <ShieldCheck size={16} /> 2-Year Atelier Warranty
@@ -473,36 +475,7 @@ export function ProductDetailClient({
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="site-footer">
-        <div className="container">
-          <nav aria-label="Policies" className="footer-policy-links">
-            {ORDER_TRACKING_ENABLED && (
-              <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
-                Track Your Order
-              </button>
-            )}
-            {POLICY_LINKS.map((l) => (
-              <Link key={l.href} href={l.href}>
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="footer-bottom" style={{ borderTop: 'none', paddingTop: 0 }}>
-            <span>© 2026 Pastels Dazzle. All rights reserved.</span>
-            <Link
-              href="/"
-              style={{
-                color: 'var(--color-accent-terracotta)',
-                textDecoration: 'none',
-                fontWeight: 600,
-              }}
-            >
-              Return to Storefront
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

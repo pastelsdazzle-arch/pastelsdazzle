@@ -13,10 +13,9 @@ import {
   X,
 } from 'lucide-react';
 import { useCart } from '@/components/CartProvider';
+import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
-import { POLICY_LINKS } from '@/lib/business';
 import { formatPrice } from '@/lib/format';
-import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { freeShippingLabel, isSoldOut, primaryImage } from '@/lib/storefront';
 import type { PublicReel, PublicTestimonial } from '@/lib/services/content';
 import type {
@@ -134,7 +133,6 @@ export function StorefrontClient({
     wishlist,
     addToCart,
     toggleWishlist,
-    openTrackOrder,
     syncCatalog,
   } = useCart();
 
@@ -950,79 +948,7 @@ export function StorefrontClient({
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="site-footer">
-        <div className="container">
-          <div className="footer-grid">
-            <div>
-              <div className="brand-wordmark" style={{ marginBottom: 12 }}>
-                Pastels <span>Dazzle</span>
-              </div>
-              <p
-                style={{
-                  fontSize: '0.88rem',
-                  color: 'var(--color-ink-cocoa)',
-                  maxWidth: 300,
-                }}
-              >
-                Modern leather carryalls sculpted in warm pastel tones for
-                considered everyday living.
-              </p>
-            </div>
-            <div>
-              <div className="footer-heading">Shop</div>
-              <ul className="footer-list">
-                {categories
-                  .filter((c) => c.slug !== 'all')
-                  .slice(0, 5)
-                  .map((c) => (
-                    <li key={c.slug}>
-                      <a href="#collection" onClick={() => setSelectedCategory(c.slug)}>
-                        {c.label}
-                      </a>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-            <div>
-              <div className="footer-heading">Atelier</div>
-              <ul className="footer-list">
-                <li>
-                  <a href="#know-our-brand">Our Story</a>
-                </li>
-                <li>
-                  <a href="#reels">Bag Reels</a>
-                </li>
-                <li>
-                  <a href="#testimonials">Client Reviews</a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <div className="footer-heading">Client Care</div>
-              <ul className="footer-list">
-                {ORDER_TRACKING_ENABLED && (
-                  <li>
-                    <button type="button" className="footer-link-btn" onClick={openTrackOrder}>
-                      Track Your Order
-                    </button>
-                  </li>
-                )}
-                {POLICY_LINKS.map((l) => (
-                  <li key={l.href}>
-                    <Link href={l.href}>{l.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="footer-bottom">
-            <span>© 2026 Pastels Dazzle. All rights reserved.</span>
-            <span>Handcrafted festive &amp; wedding bags</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

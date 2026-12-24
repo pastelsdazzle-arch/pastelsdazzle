@@ -1,35 +1,48 @@
 /**
- * Business details shown on the policy and contact pages.
+ * Business details shown in the footer and on the policy, FAQ, about and contact pages.
  *
- * ⚠️ Placeholder values are in [square brackets]. Replace them with the client's real details before
- * going live — Razorpay checks these pages (and the legal name / address) when activating the account.
+ * ⚠️ Values in [square brackets] are still to be supplied by the client. They are left off the pages until
+ * they are filled in here. Razorpay checks the legal name and address when activating the account.
  */
 export const business = {
   brand: 'Pastels Dazzle',
+  email: 'pastelsdazzle@gmail.com',
+  phone: '+91 80818 63202',
+  whatsapp: '+91 80818 63202',
+  instagram: 'https://www.instagram.com/pastels_dazzle',
+  facebook: 'https://www.facebook.com/share/1DJkp6ejmB/',
+  youtube: 'https://www.youtube.com/@pastelsanddazzle',
   legalName: '[Registered business name, e.g. Pastels Dazzle Private Limited]',
   /** Registered/operating address as it appears on GST / bank records. */
   address: '[Shop / building, street, area, city, state – PIN code], India',
-  city: '[City]',
-  email: '[support@yourdomain.com]',
-  phone: '[+91 98765 43210]',
-  whatsapp: '[+91 98765 43210]',
-  hours: 'Monday to Saturday, 10:00 am – 6:00 pm IST (closed on Sundays and public holidays)',
   gstin: '[GSTIN, e.g. 27ABCDE1234F1Z5]',
-  instagram: 'https://www.instagram.com/[instagram-handle]',
-  /** Courts named in the Terms & Conditions. */
+  /** Courts named in the Terms of Service. */
   jurisdiction: '[City], [State]',
   /** Grievance officer (required under the Consumer Protection (E-Commerce) Rules, 2020). */
   grievanceOfficer: '[Name of grievance officer]',
-  lastUpdated: '21 December 2026',
+  lastUpdated: '24 December 2026',
 } as const;
 
-/** True for values the client still has to replace. */
+/** True for values the client still has to supply. */
 export const isPlaceholder = (v: string) => v.includes('[');
 
-export const POLICY_LINKS = [
+const digits = (v: string) => v.replace(/\D/g, '');
+export const MAIL_URL = `mailto:${business.email}`;
+export const PHONE_URL = `tel:+${digits(business.phone)}`;
+export const WHATSAPP_URL = `https://wa.me/${digits(business.whatsapp)}`;
+
+/** Business-day ranges quoted on the product, shipping and FAQ pages. Delivery counts from dispatch. */
+export const SHIPPING_TIMES = { processing: '2–10', standard: '5–7', metro: '3–5', remote: '7–10' } as const;
+
+export const INFO_LINKS = [
+  { href: '/about', label: 'About Us' },
   { href: '/contact', label: 'Contact Us' },
-  { href: '/shipping-policy', label: 'Shipping & Delivery' },
-  { href: '/refund-policy', label: 'Cancellations & Refunds' },
+  { href: '/faqs', label: 'FAQs' },
+] as const;
+
+export const POLICY_LINKS = [
   { href: '/privacy-policy', label: 'Privacy Policy' },
-  { href: '/terms-and-conditions', label: 'Terms & Conditions' },
+  { href: '/refund-policy', label: 'Refund Policy' },
+  { href: '/shipping-policy', label: 'Shipping Policy' },
+  { href: '/terms-and-conditions', label: 'Terms of Service' },
 ] as const;
