@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, Phone } from 'lucide-react';
 import { BrandIcon } from '@/components/BrandIcons';
-import { Prose, RegisteredDetails } from '@/components/legal/Prose';
+import { Prose } from '@/components/legal/Prose';
 import { business, MAIL_URL, PHONE_URL, WHATSAPP_URL } from '@/lib/business';
 
 export const metadata: Metadata = {
@@ -58,8 +58,6 @@ export default function ContactPage() {
       <p>
         Delivery times, custom orders, bulk gifting and more are covered in our <Link href="/faqs">FAQs</Link>.
       </p>
-
-      <RegisteredDetails heading="Registered address" />
     </Prose>
   );
 }

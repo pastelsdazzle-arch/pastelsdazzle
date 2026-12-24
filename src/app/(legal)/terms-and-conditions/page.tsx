@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ContactLines, Prose, RegisteredDetails } from '@/components/legal/Prose';
+import { ContactLines, Prose } from '@/components/legal/Prose';
 import { business, isPlaceholder } from '@/lib/business';
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default function TermsPage() {
 
       <h2>Prices and payment</h2>
       <ul>
-        <li>All prices are in Indian Rupees (₹) and include applicable taxes unless stated otherwise.</li>
+        <li>All prices are in Indian Rupees (₹). No tax is added to the price at checkout.</li>
         <li>Shipping charges, if any, are shown at checkout before you pay.</li>
         <li>Payment is made online through Razorpay (UPI, cards, net banking and wallets) when you place your order.</li>
         <li>Prices and offers can change without notice. The price that applies is the one shown when you place your order.</li>
@@ -92,7 +92,6 @@ export default function TermsPage() {
         {!isPlaceholder(business.grievanceOfficer) && ` Our grievance officer is ${business.grievanceOfficer}.`}
       </p>
       <ContactLines />
-      <RegisteredDetails heading="Registered details" />
 
       <h2>Changes to these terms</h2>
       <p>We may update these terms from time to time. The version on this page when you place an order applies to that order.</p>

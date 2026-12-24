@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { business, isPlaceholder, MAIL_URL, PHONE_URL, WHATSAPP_URL } from '@/lib/business';
+import { business, MAIL_URL, PHONE_URL, WHATSAPP_URL } from '@/lib/business';
 
 /** Page title plus readable long-form typography for the information pages (Tailwind only, no plugin). */
 export function Prose({
@@ -52,19 +52,5 @@ export function ContactLines() {
         <strong>Call:</strong> <a href={PHONE_URL}>{business.phone}</a>
       </li>
     </ul>
-  );
-}
-
-/** Registered name, address and GSTIN. Shows only what has been filled in in src/lib/business.ts. */
-export function RegisteredDetails({ heading }: { heading: string }) {
-  const lines = [business.legalName, business.address, isPlaceholder(business.gstin) ? '' : `GSTIN: ${business.gstin}`].filter(
-    (l) => l && !isPlaceholder(l)
-  );
-  if (lines.length === 0) return null;
-  return (
-    <>
-      <h2>{heading}</h2>
-      <p className="whitespace-pre-line">{lines.join('\n')}</p>
-    </>
   );
 }

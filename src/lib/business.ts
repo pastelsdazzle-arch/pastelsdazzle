@@ -2,7 +2,7 @@
  * Business details shown in the footer and on the policy, FAQ, about and contact pages.
  *
  * ⚠️ Values in [square brackets] are still to be supplied by the client. They are left off the pages until
- * they are filled in here. Razorpay checks the legal name and address when activating the account.
+ * they are filled in here.
  */
 export const business = {
   brand: 'Pastels Dazzle',
@@ -12,10 +12,6 @@ export const business = {
   instagram: 'https://www.instagram.com/pastels_dazzle',
   facebook: 'https://www.facebook.com/share/1DJkp6ejmB/',
   youtube: 'https://www.youtube.com/@pastelsanddazzle',
-  legalName: '[Registered business name, e.g. Pastels Dazzle Private Limited]',
-  /** Registered/operating address as it appears on GST / bank records. */
-  address: '[Shop / building, street, area, city, state – PIN code], India',
-  gstin: '[GSTIN, e.g. 27ABCDE1234F1Z5]',
   /** Courts named in the Terms of Service. */
   jurisdiction: '[City], [State]',
   /** Grievance officer (required under the Consumer Protection (E-Commerce) Rules, 2020). */

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ContactLines, Prose, RegisteredDetails } from '@/components/legal/Prose';
+import { ContactLines, Prose } from '@/components/legal/Prose';
 import { business, isPlaceholder, MAIL_URL } from '@/lib/business';
 
 export const metadata: Metadata = {
@@ -99,7 +99,6 @@ export default function PrivacyPolicyPage() {
           : `Our grievance officer is ${business.grievanceOfficer}. You can reach them here:`}
       </p>
       <ContactLines />
-      <RegisteredDetails heading="Registered details" />
 
       <h2>Changes</h2>
       <p>We may update this policy from time to time. The latest version is always on this page.</p>
