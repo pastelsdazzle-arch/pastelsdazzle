@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Prose } from '@/components/legal/Prose';
-import { business, MAIL_URL, PHONE_URL, SHIPPING_TIMES, WHATSAPP_URL } from '@/lib/business';
+import { business, CUSTOM_ORDER_DAYS, MAIL_URL, PHONE_URL, SHIPPING_TIMES, WHATSAPP_URL } from '@/lib/business';
 import { config } from '@/lib/config';
 import { formatPrice } from '@/lib/format';
 import { listProducts } from '@/lib/services/catalogService';
@@ -67,7 +67,7 @@ export default async function FaqsPage() {
     },
     {
       q: 'How long do customised orders take to be delivered?',
-      a: 'It depends on the design and the quantity. We confirm the timeline with you before you place the order, so please contact us well ahead of your event.',
+      a: `Each customised bag is crafted specially for you and takes ${CUSTOM_ORDER_DAYS} days to complete, plus delivery time. Please contact us well ahead of your event.`,
     },
     {
       q: 'What makes your bags unique?',
@@ -82,11 +82,15 @@ export default async function FaqsPage() {
       a: 'Materials differ from one design to another. You will find the material, dimensions and care instructions on each product page.',
     },
     {
-      q: 'Do you offer customisation for wedding favours?',
+      q: 'Do you offer customisation?',
       a: (
         <>
-          Tell us your event date, quantity and the look you have in mind on <WhatsApp />. We will let you know what is possible,
-          along with the price and timeline.
+          Yes. We can make your bag in any colour to match your outfit. Send us your preferred colour or outfit details on{' '}
+          <WhatsApp /> or{' '}
+          <a href={business.instagram} target="_blank" rel="noopener noreferrer">
+            Instagram
+          </a>
+          . See <Link href="/customisation">Customisation</Link>.
         </>
       ),
     },

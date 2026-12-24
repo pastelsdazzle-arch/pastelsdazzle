@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ContactLines, Prose } from '@/components/legal/Prose';
-import { business, SHIPPING_TIMES } from '@/lib/business';
+import { business, CUSTOM_ORDER_DAYS, SHIPPING_TIMES } from '@/lib/business';
 import { config } from '@/lib/config';
 import { formatPrice } from '@/lib/format';
 
@@ -60,8 +60,8 @@ export default function ShippingPolicyPage() {
 
       <h2>Bulk and custom orders</h2>
       <p>
-        Bulk and customised orders can take longer to prepare. Please contact us before ordering so that we can confirm a timeline
-        for your event.
+        <a href="/customisation">Customised bags</a> take {CUSTOM_ORDER_DAYS} days to make before they are dispatched. Bulk orders
+        can also take longer to prepare, so please contact us before ordering to confirm a timeline for your event.
       </p>
 
       <h2>Important notes</h2>
