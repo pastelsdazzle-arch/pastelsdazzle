@@ -77,7 +77,10 @@ model Product {
   categoryId       String?          @map("category_id") @db.Uuid
   material         String           @default("")
   dimensions       String           @default("")
+  /// Shown on the product page, e.g. "780 g".
   weight           String           @default("")
+  /// Packed weight used for the shipping charge; 0 = not filled in.
+  weightGrams      Int              @default(0) @map("weight_grams")
   careInstructions String[]         @default([]) @map("care_instructions")
   highlights       String[]         @default([])
   rating           Float            @default(0) @db.Real

@@ -11,15 +11,16 @@ import { formatPrice } from '@/lib/format';
 import { saveLastOrder } from '@/lib/last-order';
 import { publicConfig } from '@/lib/public-config';
 import { loadRazorpay, payWithRazorpay, type RazorpaySuccess } from '@/lib/razorpay-client';
+import { isPincode, shippingCharge } from '@/lib/shipping';
 import { newIdempotencyKey, primaryImage, storeApi, StoreApiError } from '@/lib/storefront';
+import type { Product } from '@/lib/types/catalog';
 
 interface CouponPreview {
   code: string;
   description: string | null;
   subtotal: number;
   discount: number;
-  shippingFee: number;
-  total: number;
+  freeShipping: boolean;
 }
 
 interface CheckoutResult {
@@ -68,9 +69,9 @@ const RESUME_MS = 20 * 60_000;
 /** Only send a finished email with the coupon check, so a half-typed one does not block the coupon. */
 const validEmail = (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? v.trim() : undefined);
 
-export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
+export function CheckoutClient({ paymentsReady, products }: { paymentsReady: boolean; products: Product[] | null }) {
   const router = useRouter();
-  const { cart, ready, clearCart } = useCart();
+  const { cart, ready, clearCart, syncCatalog } = useCart();
   const [form, setForm] = useState(EMPTY_FORM);
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<CouponPreview | null>(null);
@@ -84,6 +85,11 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
 
   const items = useMemo(() => cart.map((c) => ({ variantId: c.variant.id, quantity: c.quantity })), [cart]);
   const cartSignature = items.map((i) => `${i.variantId}:${i.quantity}`).join('|');
+
+  // Bring the saved bag up to date first, so the total shown here is the total charged.
+  useEffect(() => {
+    if (ready && products) syncCatalog(products, true);
+  }, [ready, products, syncCatalog]);
 
   // Get the slow parts ready while the shopper types: Razorpay's script, the database and the next page.
   useEffect(() => {
@@ -108,11 +114,17 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
   }, [cartSignature]);
 
   const estimate = useMemo(() => {
-    if (coupon) return coupon;
-    const subtotal = cart.reduce((s, c) => s + c.product.priceCents * c.quantity, 0);
-    const shippingFee = subtotal >= publicConfig.freeShippingThreshold ? 0 : publicConfig.shippingFee;
-    return { subtotal, discount: 0, shippingFee, total: subtotal + shippingFee };
-  }, [cart, coupon]);
+    const subtotal = coupon?.subtotal ?? cart.reduce((s, c) => s + c.product.priceCents * c.quantity, 0);
+    const discount = coupon?.discount ?? 0;
+    const free = coupon?.freeShipping || subtotal >= publicConfig.freeShippingThreshold;
+    // Null until the pincode is complete: the charge depends on it.
+    const shippingFee = free
+      ? 0
+      : isPincode(form.pincode)
+        ? shippingCharge(form.pincode, cart.map((c) => ({ weightGrams: c.product.weightGrams, quantity: c.quantity })))
+        : null;
+    return { subtotal, discount, shippingFee, total: subtotal - discount + (shippingFee ?? 0) };
+  }, [cart, coupon, form.pincode]);
 
   const set = (k: keyof typeof EMPTY_FORM) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -436,10 +448,12 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
               )}
               <div>
                 <span>Shipping</span>
-                <span>{estimate.shippingFee === 0 ? 'Free' : formatPrice(estimate.shippingFee)}</span>
+                <span aria-live="polite">
+                  {estimate.shippingFee === null ? 'Enter your pincode' : estimate.shippingFee === 0 ? 'Free' : formatPrice(estimate.shippingFee)}
+                </span>
               </div>
               <div className="checkout-total">
-                <span>Total</span>
+                <span>{estimate.shippingFee === null ? 'Total before shipping' : 'Total'}</span>
                 <span>{formatPrice(estimate.total)}</span>
               </div>
             </div>
@@ -458,7 +472,7 @@ export function CheckoutClient({ paymentsReady }: { paymentsReady: boolean }) {
                 </>
               ) : (
                 <>
-                  <Lock size={14} /> Pay {formatPrice(estimate.total)}
+                  <Lock size={14} /> {estimate.shippingFee === null ? 'Pay now' : `Pay ${formatPrice(estimate.total)}`}
                 </>
               )}
             </button>

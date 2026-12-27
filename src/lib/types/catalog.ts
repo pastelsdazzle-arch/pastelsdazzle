@@ -31,6 +31,8 @@ export interface Product {
   material: string;
   dimensions: string;
   weight: string;
+  /** Packed weight for the shipping charge; 0 = not filled in. */
+  weightGrams: number;
   careInstructions: string[];
   highlights: string[];
   rating: number;

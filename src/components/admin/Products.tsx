@@ -8,7 +8,7 @@ import {
 } from './ui';
 import { useUnsaved } from './use-unsaved';
 
-interface Row { id: string; name: string; slug: string; price: number; compareAtPrice: number; status: string; featured: boolean; categoryName: string | null; stock: number; variantCount: number; image: string | null }
+interface Row { id: string; name: string; slug: string; price: number; compareAtPrice: number; weightGrams: number; status: string; featured: boolean; categoryName: string | null; stock: number; variantCount: number; image: string | null }
 interface Cat { id: string; name: string }
 
 const TABS = [['', 'All'], ['active', 'In the shop'], ['draft', 'Hidden'], ['archived', 'Archived']] as const;
@@ -69,7 +69,7 @@ export function ProductsList({ initialStock = '' }: { initialStock?: string }) {
                 {data.rows.map((p) => (
                   <tr key={p.id} className="click" onClick={() => router.push(`/admin/products/${p.id}`)}>
                     <td className="pick" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${p.name}`} checked={sel.includes(p.id)} onChange={(e) => setSel(e.target.checked ? [...sel, p.id] : sel.filter((x) => x !== p.id))} /></td>
-                    <td className="lead"><div className="adm-cell"><Thumb url={p.image} /><div><Link className="ttl" href={`/admin/products/${p.id}`} onClick={(e) => e.stopPropagation()}>{p.name}</Link><div className="adm-sub">{p.variantCount} {p.variantCount === 1 ? 'colour' : 'colours'}{p.featured && ' · Featured'}</div></div></div></td>
+                    <td className="lead"><div className="adm-cell"><Thumb url={p.image} /><div><Link className="ttl" href={`/admin/products/${p.id}`} onClick={(e) => e.stopPropagation()}>{p.name}</Link><div className="adm-sub">{p.variantCount} {p.variantCount === 1 ? 'colour' : 'colours'}{p.featured && ' · Featured'}{!p.weightGrams && ' · Packed weight missing'}</div></div></div></td>
                     <td data-l="Category">{p.categoryName ?? 'None'}</td>
                     <td data-l="Status"><ProductBadge status={p.status} /></td>
                     <td data-l="Stock" className="r">{p.stock === 0 ? <Badge tone="bad">Sold out</Badge> : p.stock}</td>
@@ -94,12 +94,12 @@ interface Variant { id?: string; colorName: string; colorHex: string; sku: strin
 interface Img { id?: string; url: string; publicId: string | null; alt: string; width?: number | null; height?: number | null }
 interface Form {
   name: string; slug: string; subtitle: string; description: string; price: string; compareAtPrice: string; badge: string; categoryId: string;
-  material: string; dimensions: string; weight: string; careInstructions: string; highlights: string; rating: string; reviewCount: string;
+  material: string; dimensions: string; weight: string; weightGrams: string; careInstructions: string; highlights: string; rating: string; reviewCount: string;
   featured: boolean; status: 'draft' | 'active' | 'archived'; images: Img[]; variants: Variant[];
 }
 const newVariant = (): Variant => ({ colorName: '', colorHex: '#CCCCCC', sku: '', stock: 0, isActive: true });
 const EMPTY: Form = {
-  name: '', slug: '', subtitle: '', description: '', price: '', compareAtPrice: '', badge: '', categoryId: '', material: '', dimensions: '', weight: '',
+  name: '', slug: '', subtitle: '', description: '', price: '', compareAtPrice: '', badge: '', categoryId: '', material: '', dimensions: '', weight: '', weightGrams: '',
   careInstructions: '', highlights: '', rating: '0', reviewCount: '0', featured: false, status: 'draft', images: [], variants: [newVariant()],
 };
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
@@ -107,14 +107,14 @@ const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 /** Shape of GET /api/admin/products/[id] (amounts in paise). */
 interface ApiProduct {
   name: string; slug: string; subtitle: string; description: string; price: number; compareAtPrice: number;
-  badge: string | null; categoryId: string | null; material: string; dimensions: string; weight: string;
+  badge: string | null; categoryId: string | null; material: string; dimensions: string; weight: string; weightGrams: number;
   careInstructions: string[]; highlights: string[]; rating: number; reviewCount: number; featured: boolean;
   status: Form['status']; images: Img[]; variants: Variant[];
 }
 
 const toForm = (p: ApiProduct): Form => ({
   name: p.name, slug: p.slug, subtitle: p.subtitle, description: p.description, price: toRupees(p.price), compareAtPrice: p.compareAtPrice ? toRupees(p.compareAtPrice) : '',
-  badge: p.badge ?? '', categoryId: p.categoryId ?? '', material: p.material, dimensions: p.dimensions, weight: p.weight,
+  badge: p.badge ?? '', categoryId: p.categoryId ?? '', material: p.material, dimensions: p.dimensions, weight: p.weight, weightGrams: p.weightGrams ? String(p.weightGrams) : '',
   careInstructions: p.careInstructions.join('\n'), highlights: p.highlights.join('\n'), rating: String(p.rating), reviewCount: String(p.reviewCount),
   featured: p.featured, status: p.status,
   images: p.images.map((i) => ({ id: i.id, url: i.url, publicId: i.publicId, alt: i.alt, width: i.width, height: i.height })),
@@ -146,6 +146,7 @@ function problems(f: Form): string[] {
   if (f.name.trim().length < 2) out.push('Add a product name');
   if (!(Number(f.price) > 0)) out.push('Add a price');
   if (Number(f.compareAtPrice) > 0 && Number(f.compareAtPrice) < Number(f.price)) out.push('The original price must be higher than the selling price');
+  if (Number(f.weightGrams) > 100_000) out.push('The packed weight is in grams, so 1 kg is 1000');
   f.variants.forEach((v, i) => {
     if (!v.colorName.trim()) out.push(`Name colour ${i + 1}`);
     else if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(v.sku.trim())) out.push(`Add a product code for ${v.colorName} (letters, numbers and dashes)`);
@@ -195,7 +196,7 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
     const body = {
       name: form.name, slug: form.slug || undefined, subtitle: form.subtitle, description: form.description,
       price: toPaise(form.price), compareAtPrice: toPaise(form.compareAtPrice), badge: form.badge || null, categoryId: form.categoryId || null,
-      material: form.material, dimensions: form.dimensions, weight: form.weight,
+      material: form.material, dimensions: form.dimensions, weight: form.weight, weightGrams: Number(form.weightGrams) || 0,
       careInstructions: lines(form.careInstructions), highlights: lines(form.highlights),
       rating: Number(form.rating) || 0, reviewCount: Number(form.reviewCount) || 0, featured: form.featured, status: form.status,
       images: form.images.map((i) => ({ ...i, alt: i.alt || form.name })),
@@ -284,7 +285,7 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
             <div className="adm-row">
               <Field label="Material"><input className="adm-in" value={form.material} onChange={(e) => set('material', e.target.value)} maxLength={200} /></Field>
               <Field label="Size"><input className="adm-in" value={form.dimensions} onChange={(e) => set('dimensions', e.target.value)} maxLength={100} placeholder="28 × 22 × 12 cm" /></Field>
-              <Field label="Weight"><input className="adm-in" value={form.weight} onChange={(e) => set('weight', e.target.value)} maxLength={50} placeholder="650 g" /></Field>
+              <Field label="Bag weight"><input className="adm-in" value={form.weight} onChange={(e) => set('weight', e.target.value)} maxLength={50} placeholder="650 g" /></Field>
             </div>
             <div className="adm-row">
               <Field label="Highlights" hint="One on each line"><textarea className="adm-ta" value={form.highlights} onChange={(e) => set('highlights', e.target.value)} /></Field>
@@ -298,6 +299,10 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
             <h2>Price</h2>
             <Field label="Selling price"><Rupees value={form.price} onChange={(v) => set('price', v)} /></Field>
             <Field label="Original price" optional hint="Fill this in to show a discount. It appears crossed out."><Rupees value={form.compareAtPrice} onChange={(v) => set('compareAtPrice', v)} /></Field>
+          </section>
+          <section className="adm-card adm-grid">
+            <h2>Shipping</h2>
+            <Field label="Packed weight in grams" hint="The bag with its box, dust bag and wrapping. Shipping is charged by weight. If this is empty, it counts as 1 kg."><input className="adm-in" inputMode="numeric" maxLength={6} value={form.weightGrams} onChange={(e) => set('weightGrams', e.target.value.replace(/\D/g, ''))} placeholder="For example 650" /></Field>
           </section>
           <section className="adm-card adm-grid">
             <h2>In the shop</h2>

@@ -61,6 +61,7 @@ async function main() {
         material: f.material,
         dimensions: f.dimensions,
         weight: f.weight,
+        weightGrams: f.weightGrams,
         careInstructions: f.careInstructions,
         highlights: f.highlights,
         rating: f.rating,

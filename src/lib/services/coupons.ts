@@ -38,10 +38,11 @@ export function evaluateCoupon(c: Coupon, subtotal: number, redeemedByCustomer =
   return { couponId: c.id, code: c.code, discount, freeShipping: c.freeShipping };
 }
 
-export function orderTotals(subtotal: number, applied?: Applied | null) {
+/** `shipping` is the charge for the order's weight and pincode (see lib/shipping). */
+export function orderTotals(subtotal: number, shipping: number, applied?: Applied | null) {
   const discount = applied?.discount ?? 0;
   // Free-shipping threshold is judged on the pre-discount subtotal.
-  const shippingFee = applied?.freeShipping || subtotal >= config.freeShippingThreshold ? 0 : config.shippingFee;
+  const shippingFee = applied?.freeShipping || subtotal >= config.freeShippingThreshold ? 0 : shipping;
   return { subtotal, discount, shippingFee, total: subtotal - discount + shippingFee };
 }
 
@@ -85,7 +86,7 @@ export async function releaseRedemption(tx: Tx, orderId: string) {
   await tx.$executeRaw`UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE id = ${r.couponId}::uuid`;
 }
 
-/** Public "apply coupon" preview: prices the cart from the database, never from client numbers. */
+/** Public "apply coupon" preview: prices the cart from the database, never from client numbers. Shipping depends on the pincode, so the checkout page adds it. */
 export async function previewCoupon(code: string, items: { variantId: string; quantity: number }[], who: CouponCustomer = {}) {
   const ids = [...new Set(items.map((i) => i.variantId))];
   const rows = await prisma.productVariant.findMany({
@@ -102,7 +103,7 @@ export async function previewCoupon(code: string, items: { variantId: string; qu
   const c = await prisma.coupon.findUnique({ where: { code } });
   if (!c) throw bad(INVALID);
   const applied = evaluateCoupon(c, subtotal, await redeemedBy(prisma, c.id, who));
-  return { code: applied.code, description: c.description, ...orderTotals(subtotal, applied), freeShipping: applied.freeShipping };
+  return { code: applied.code, description: c.description, subtotal, discount: applied.discount, freeShipping: applied.freeShipping };
 }
 
 /* ───────────────────────── admin ───────────────────────── */

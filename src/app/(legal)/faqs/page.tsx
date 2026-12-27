@@ -6,6 +6,7 @@ import { Prose } from '@/components/legal/Prose';
 import { business, CUSTOM_ORDER_DAYS, MAIL_URL, PHONE_URL, SHIPPING_TIMES, WHATSAPP_URL } from '@/lib/business';
 import { config } from '@/lib/config';
 import { formatPrice } from '@/lib/format';
+import { SHIPPING_ZONES } from '@/lib/shipping';
 import { listProducts } from '@/lib/services/catalogService';
 
 export const metadata: Metadata = {
@@ -109,7 +110,14 @@ export default async function FaqsPage() {
     },
     {
       q: 'What are the shipping charges?',
-      a: `Shipping is a flat ${formatPrice(config.shippingFee)}, and free on orders of ${formatPrice(config.freeShippingThreshold)} and above. The exact charge is shown at checkout before you pay.`,
+      a: (
+        <>
+          Shipping is free on orders of {formatPrice(config.freeShippingThreshold)} and above. Below that, it depends on your pincode
+          and the weight of your order, from {formatPrice(Math.min(...SHIPPING_ZONES.map((z) => z.perKg)))} to{' '}
+          {formatPrice(Math.max(...SHIPPING_ZONES.map((z) => z.perKg)))} for each kg. The exact charge is shown at checkout before you
+          pay. See our <Link href="/shipping-policy">Shipping Policy</Link>.
+        </>
+      ),
     },
     {
       q: 'Can I return or exchange a product?',

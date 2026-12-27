@@ -20,8 +20,16 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SHIPPING_TIMES } from '@/lib/business';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
+import { publicConfig } from '@/lib/public-config';
+import { shippingCharge } from '@/lib/shipping';
 import { defaultVariant, freeShippingLabel, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
+
+/** Shipping for one of this bag, once the shopper has checked a pincode. */
+const shippingNote = (product: Product, pincode: string) =>
+  product.priceCents >= publicConfig.freeShippingThreshold
+    ? 'Shipping is free.'
+    : `Shipping for one bag is ${formatPrice(shippingCharge(pincode, [{ weightGrams: product.weightGrams, quantity: 1 }]))}.`;
 
 interface ProductDetailClientProps {
   product: Product;
@@ -248,7 +256,7 @@ export function ProductDetailClient({
                 <Truck size={16} />
                 <span>
                   {checkedPincode
-                    ? `Delivers to ${checkedPincode.pincode} in ${checkedPincode.minDays}–${checkedPincode.maxDays} business days after dispatch.`
+                    ? `Delivers to ${checkedPincode.pincode} in ${checkedPincode.minDays}–${checkedPincode.maxDays} business days after dispatch. ${shippingNote(product, checkedPincode.pincode)}`
                     : `Delivered in ${SHIPPING_TIMES.standard} business days after dispatch to most of India.`}
                 </span>
               </div>

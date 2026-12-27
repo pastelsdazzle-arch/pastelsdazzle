@@ -38,6 +38,8 @@ export const productInput = z
     material: trimmed(200).default(''),
     dimensions: trimmed(100).default(''),
     weight: trimmed(50).default(''),
+    /** Packed weight for the shipping charge; 0 = not filled in. */
+    weightGrams: z.number().int().min(0).max(100_000).default(0),
     careInstructions: z.array(trimmed(300, 1)).max(20).default([]),
     highlights: z.array(trimmed(300, 1)).max(20).default([]),
     rating: z.number().min(0).max(5).default(0),

@@ -46,6 +46,7 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
     material: p.material,
     dimensions: p.dimensions,
     weight: p.weight,
+    weightGrams: p.weightGrams,
     careInstructions: p.careInstructions,
     highlights: p.highlights,
     rating: p.rating,
@@ -72,7 +73,7 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
  * Cached and tag-invalidated by every admin write and every order (stock changes), so storefront
  * traffic almost never reaches the database. The hourly expiry is only a safety net.
  */
-const getCatalog = unstable_cache(loadCatalogFromDb, ['storefront-catalog-v2'], {
+const getCatalog = unstable_cache(loadCatalogFromDb, ['storefront-catalog-v3'], {
   tags: [CATALOG_TAG],
   revalidate: 3600,
 });

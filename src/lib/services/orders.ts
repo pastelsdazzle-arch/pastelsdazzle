@@ -13,6 +13,7 @@ import {
   listRazorpayOrderPayments,
   refundRazorpayPayment,
 } from '@/lib/integrations/razorpay';
+import { shippingCharge } from '@/lib/shipping';
 import { formatOrderNumber, isUniqueViolation } from '@/lib/utils';
 import type { CheckoutInput, OrderAction } from '@/lib/validators/orders';
 import { audit } from './audit';
@@ -181,7 +182,11 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
       const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
       const who = { email: input.customer.email ?? null, phone: input.customer.phone };
       const applied = input.couponCode ? await lockAndApplyCoupon(tx, input.couponCode, subtotal, who) : null;
-      const totals = computeTotals(subtotal, applied);
+      const shipping = shippingCharge(
+        input.shippingAddress.pincode,
+        lines.map((l) => ({ weightGrams: l.p.weightGrams, quantity: l.quantity }))
+      );
+      const totals = computeTotals(subtotal, shipping, applied);
 
       const customer = await resolveCustomer(tx, input.customer);
 

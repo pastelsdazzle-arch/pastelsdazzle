@@ -61,6 +61,7 @@ export interface AdminProductRow {
   name: string;
   price: number;
   compareAtPrice: number;
+  weightGrams: number;
   status: string;
   featured: boolean;
   createdAt: Date;
@@ -100,7 +101,7 @@ export async function listAdminProducts(query: ProductListQuery) {
 
   const [rows, [{ count }]] = await Promise.all([
     prisma.$queryRaw<AdminProductRow[]>`
-      SELECT p.id, p.slug, p.name, p.price, p.compare_at_price AS "compareAtPrice", p.status, p.featured,
+      SELECT p.id, p.slug, p.name, p.price, p.compare_at_price AS "compareAtPrice", p.weight_grams AS "weightGrams", p.status, p.featured,
              p.created_at AS "createdAt", c.name AS "categoryName", ${totalStockSql} AS stock,
              (SELECT COUNT(*) FROM product_variants v WHERE v.product_id = p.id)::int AS "variantCount",
              (SELECT i.url FROM product_images i WHERE i.product_id = p.id ORDER BY i.is_primary DESC, i.sort_order ASC LIMIT 1) AS image
@@ -138,6 +139,7 @@ function productFields(input: ProductInput) {
     material: input.material,
     dimensions: input.dimensions,
     weight: input.weight,
+    weightGrams: input.weightGrams,
     careInstructions: input.careInstructions,
     highlights: input.highlights,
     rating: input.rating,

@@ -354,7 +354,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   }}
                 >
                   <span>Shipping</span>
-                  <span>{remainingForFreeShipping === 0 ? 'Complimentary' : formatPrice(publicConfig.shippingFee)}</span>
+                  <span>{remainingForFreeShipping === 0 ? 'Complimentary' : 'Calculated at checkout'}</span>
                 </div>
                 <Link href="/checkout" className="btn-primary" style={{ width: '100%' }} onClick={closeCart}>
                   Proceed to Checkout

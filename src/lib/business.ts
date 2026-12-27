@@ -16,7 +16,7 @@ export const business = {
   jurisdiction: '[City], [State]',
   /** Grievance officer (required under the Consumer Protection (E-Commerce) Rules, 2020). */
   grievanceOfficer: '[Name of grievance officer]',
-  lastUpdated: '24 December 2026',
+  lastUpdated: '27 December 2026',
 } as const;
 
 /** True for values the client still has to supply. */

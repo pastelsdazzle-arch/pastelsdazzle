@@ -3,6 +3,7 @@ import { ContactLines, Prose } from '@/components/legal/Prose';
 import { business, CUSTOM_ORDER_DAYS, SHIPPING_TIMES } from '@/lib/business';
 import { config } from '@/lib/config';
 import { formatPrice } from '@/lib/format';
+import { SHIPPING_ZONES } from '@/lib/shipping';
 
 export const metadata: Metadata = {
   title: 'Shipping Policy — Pastels Dazzle',
@@ -48,8 +49,19 @@ export default function ShippingPolicyPage() {
         <li>
           <strong>Free shipping</strong> on orders of {formatPrice(config.freeShippingThreshold)} and above.
         </li>
-        <li>A flat {formatPrice(config.shippingFee)} on orders below that amount.</li>
+        <li>
+          Below that amount, shipping depends on your pincode and the packed weight of your order. The weight is rounded up to the
+          next full kg, and the minimum is 1 kg.
+        </li>
         <li>The exact charge is always shown at checkout before you pay.</li>
+      </ul>
+      <p>Rates for each kg:</p>
+      <ul>
+        {SHIPPING_ZONES.filter((z) => z.places).map((z) => (
+          <li key={z.places}>
+            <strong>{formatPrice(z.perKg)}:</strong> {z.places}
+          </li>
+        ))}
       </ul>
 
       <h2>Order tracking</h2>

@@ -25,6 +25,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Full-grain Italian pebbled calfskin',
     dimensions: '34 × 26 × 14 cm',
     weight: '780 g',
+    weightGrams: 780,
     careInstructions: [
       'Wipe gently with a soft, dry microfiber cloth after daily use.',
       'Apply a neutral leather conditioner every 3–4 months to keep calfskin supple.',
@@ -91,6 +92,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Smooth vegetable-tanned saddle leather',
     dimensions: '24 × 17 × 8 cm',
     weight: '420 g',
+    weightGrams: 420,
     careInstructions: [
       'Keep vegetable-tanned leather away from rain; blot moisture immediately with a clean cloth.',
       'Condition lightly twice a year to encourage an even, warm patina.',
@@ -155,6 +157,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Softly pleated lambskin with detachable gold chain',
     dimensions: '26 × 14 × 7 cm',
     weight: '340 g',
+    weightGrams: 340,
     careInstructions: [
       'Stuff lightly with acid-free tissue paper to maintain pleated volume.',
       'Avoid contact with perfumes, hairsprays, or sharp jewelry on delicate lambskin.',
@@ -211,6 +214,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Box-calf leather with solid brass lock',
     dimensions: '22 × 18 × 10 cm',
     weight: '510 g',
+    weightGrams: 510,
     careInstructions: [
       'Polish brass hardware gently with a dry jewelry cloth.',
       'Buff box-calf leather with a soft horsehair brush to restore luster.',
@@ -275,6 +279,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Organic cotton herringbone & blush calfskin trim',
     dimensions: '21 × 23 × 15 cm',
     weight: '460 g',
+    weightGrams: 460,
     careInstructions: [
       'Spot-clean the herringbone canvas gently with mild soap and cool water.',
       'Keep leather trim conditioned and away from prolonged dampness.',
@@ -331,6 +336,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Hand-braided nappa leather',
     dimensions: '27 × 13 × 6 cm',
     weight: '380 g',
+    weightGrams: 380,
     careInstructions: [
       'Dust woven strips with a soft dry brush to keep crevices clean.',
       'Avoid snagging the braided nappa on rough surfaces.',
@@ -387,6 +393,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Water-resistant Italian suede & bridle leather',
     dimensions: '46 × 28 × 22 cm',
     weight: '1.25 kg',
+    weightGrams: 1250,
     careInstructions: [
       'Brush suede in one direction using a soft suede crepe brush.',
       'Re-apply water-repellent suede mist every season before travel.',
@@ -443,6 +450,7 @@ export const BAG_FIXTURES: Product[] = [
     material: 'Two-tone grained calfskin',
     dimensions: '31 × 23 × 13 cm',
     weight: '690 g',
+    weightGrams: 690,
     careInstructions: [
       'Wipe ivory and peach panels separately with a clean, dry cloth to prevent color transfer.',
       'Avoid resting against dark raw denim when new.',
