@@ -137,6 +137,7 @@ export function StorefrontClient({
   } = useCart();
 
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
+  const [firstBannerLoaded, setFirstBannerLoaded] = useState(false);
   const swipeStartX = useRef<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<BagCategorySlug>('all');
   const [sort, setSort] = useState<SortKey>('featured');
@@ -354,7 +355,7 @@ export function StorefrontClient({
               src={image.url}
               alt={image.alt}
               fill
-              sizes="(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 25vw"
+              sizes="(max-width: 1080px) 46vw, 22vw"
               style={{ objectFit: 'cover' }}
             />
           </Link>
@@ -464,9 +465,11 @@ export function StorefrontClient({
                     src={banner.src}
                     alt={banner.alt}
                     fill
-                    // Phones show one banner at a time: load that first and the others after it.
-                    loading="eager"
+                    // Phones show one banner at a time: banners that are hidden wait until the first has appeared,
+                    // then load in the background so they are ready before the slide changes.
+                    loading={idx === 0 || firstBannerLoaded ? 'eager' : 'lazy'}
                     fetchPriority={idx === 0 ? 'high' : 'low'}
+                    onLoad={idx === 0 ? () => setFirstBannerLoaded(true) : undefined}
                     sizes="(max-width: 480px) 100vw, (max-width: 899px) 55vw, 38vw"
                   />
                 </div>
