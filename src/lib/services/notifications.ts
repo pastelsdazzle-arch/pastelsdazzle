@@ -65,7 +65,7 @@ export async function sendOrderEmail(orderId: string, kind: OrderEmailKind) {
 
   const html = `<!doctype html><html><body style="margin:0;background:#FBF0E9;font-family:Helvetica,Arial,sans-serif;color:#231917">
 <div style="max-width:560px;margin:0 auto;padding:32px 20px">
-  <h1 style="font-weight:400;font-size:22px;color:#8C4A3B;margin:0 0 4px">Pastels Dazzle</h1>
+  <p style="margin:0 0 20px;text-align:center"><img src="${esc(config.siteUrl)}/images/logo-email.png" width="180" height="118" alt="Pastels Dazzle" style="border:0;font-size:22px;color:#8C4A3B"/></p>
   <div style="background:#fff;padding:28px;border:1px solid #EFE0D6">
     <h2 style="margin:0 0 8px;font-size:20px">${copy.heading}</h2>
     <p style="margin:0 0 16px;color:#6B5650">Hi ${esc(address.name)}, ${copy.body}</p>

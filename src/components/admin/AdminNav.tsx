@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import {
   Clapperboard, ExternalLink, FolderOpen, LayoutDashboard, LoaderCircle, LogOut, Menu, MessageSquareQuote, Package, ShoppingBag, TicketPercent, Users, X,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 import { api, ApiFail, toast } from './ui';
 
 const GROUPS = [
@@ -16,7 +17,7 @@ const GROUPS = [
 
 const Brand = () => (
   <Link href="/admin" className="adm-brand">
-    Pastels <em>Dazzle</em>
+    <BrandLogo />
   </Link>
 );
 

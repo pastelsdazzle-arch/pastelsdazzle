@@ -30,7 +30,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 60px; /* sticky header must not cover linked headings */
+  scroll-padding-top: 80px; /* sticky header must not cover linked headings */
   font-size: 16px;
   overflow-x: hidden; /* older browsers */
   overflow-x: clip; /* unlike hidden, keeps the sticky header working */
@@ -103,22 +103,25 @@ img {
   gap: 24px;
 }
 
-.brand-wordmark {
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 1.8rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--color-ink-espresso);
-  text-decoration: none;
+.brand-link {
+  flex: none;
   display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
 }
 
-.brand-wordmark span {
-  font-style: italic;
-  font-weight: 400;
-  color: var(--color-accent-terracotta);
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo-mark {
+  width: auto;
+  height: 46px;
+}
+
+.brand-logo-name {
+  width: 184px;
+  height: auto;
 }
 
 .nav-links {
@@ -128,6 +131,7 @@ img {
 }
 
 .nav-link {
+  white-space: nowrap;
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--color-ink-espresso);
@@ -1712,6 +1716,10 @@ img {
   border-bottom: 1px solid var(--color-border-warm);
 }
 
+.menu-head .brand-logo-name {
+  width: 168px;
+}
+
 .menu-nav {
   display: flex;
   flex-direction: column;
@@ -2239,6 +2247,34 @@ section.is-visible [data-scroll-glide] {
   }
 }
 
+/* Small laptops: a narrower logo and closer links keep the header on one row */
+@media (min-width: 901px) and (max-width: 1060px) {
+  .header-inner {
+    gap: 18px;
+  }
+  .header-inner .brand-logo {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .header-inner .brand-logo-mark {
+    height: 38px;
+  }
+  .header-inner .brand-logo-name {
+    width: 144px;
+  }
+  .nav-links {
+    gap: 18px;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1279px) {
+  .nav-links {
+    gap: 18px;
+  }
+  .header-inner {
+    gap: 18px;
+  }
+}
+
 /* Portrait tablets: the full nav pushes the bag button off-screen, so use the menu button */
 @media (max-width: 900px) {
   .nav-links,
@@ -2257,6 +2293,17 @@ section.is-visible [data-scroll-glide] {
   .header-inner .mobile-menu-btn {
     display: inline-flex;
     justify-self: start;
+  }
+  /* Monogram above the name, as in the original logo */
+  .header-inner .brand-logo {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .header-inner .brand-logo-mark {
+    height: 40px;
+  }
+  .header-inner .brand-logo-name {
+    width: 158px;
   }
   .header-inner .header-actions {
     justify-self: end;
@@ -2298,10 +2345,6 @@ section.is-visible [data-scroll-glide] {
 
   .container {
     padding: 0 16px;
-  }
-
-  .brand-wordmark {
-    font-size: 1.45rem;
   }
 
   .nav-links {

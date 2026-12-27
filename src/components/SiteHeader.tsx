@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, Heart, Menu, Package, Search, ShoppingBag, X } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useCart } from '@/components/CartProvider';
 import { ProductSearch } from '@/components/ProductSearch';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
@@ -63,8 +64,8 @@ export function SiteHeader({
             <Menu size={18} />
           </button>
 
-          <Link href={home ? '#top' : '/'} className="brand-wordmark">
-            Pastels <span>Dazzle</span>
+          <Link href={home ? '#top' : '/'} className="brand-link">
+            <BrandLogo />
           </Link>
 
           <nav className="nav-links" aria-label="Primary Navigation">
@@ -123,9 +124,7 @@ export function SiteHeader({
         >
           <aside className="drawer-panel" style={{ maxWidth: 320 }} onClick={(e) => e.stopPropagation()}>
             <div className="menu-head">
-              <div className="brand-wordmark" style={{ fontSize: '1.45rem' }}>
-                Pastels <span>Dazzle</span>
-              </div>
+              <BrandLogo />
               <button type="button" className="icon-btn" aria-label="Close Menu" onClick={() => setMenuOpen(false)}>
                 <X size={18} />
               </button>

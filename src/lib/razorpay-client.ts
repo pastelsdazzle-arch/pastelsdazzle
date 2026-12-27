@@ -105,6 +105,7 @@ export async function payWithRazorpay(
     amount: s.amount,
     currency: s.currency,
     name: 'Pastels Dazzle',
+    image: `${window.location.origin}/images/logo-icon.png`,
     description: `Order ${s.orderNumber}`,
     prefill: s.prefill,
     notes: { order: s.orderNumber },

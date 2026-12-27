@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { BrandLogo } from '@/components/BrandLogo';
 import { api, Field } from './ui';
 
 export function LoginForm() {
@@ -24,7 +25,7 @@ export function LoginForm() {
       }}
     >
       <div>
-        <div className="adm-brand">Pastels <em>Dazzle</em></div>
+        <div className="adm-brand"><BrandLogo /></div>
         <h1 style={{ fontSize: 15, fontWeight: 500, color: 'var(--mute)' }}>Sign in to manage your shop</h1>
       </div>
       <Field label="Email">
