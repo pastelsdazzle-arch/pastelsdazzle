@@ -4,9 +4,7 @@ import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Prose } from '@/components/legal/Prose';
 import { business, CUSTOM_ORDER_DAYS, MAIL_URL, PHONE_URL, SHIPPING_TIMES, WHATSAPP_URL } from '@/lib/business';
-import { config } from '@/lib/config';
 import { formatPrice } from '@/lib/format';
-import { SHIPPING_ZONES } from '@/lib/shipping';
 import { listProducts } from '@/lib/services/catalogService';
 
 export const metadata: Metadata = {
@@ -75,8 +73,8 @@ export default async function FaqsPage() {
       a: 'They are handcrafted festive and wedding bags that bring together traditional craftsmanship and current fashion. Because the detailing is done by hand, no two pieces are exactly alike.',
     },
     {
-      q: 'Can these bags be used for occasions other than weddings?',
-      a: 'Yes. They work just as well for festivals, parties, family functions and gifting.',
+      q: 'Can these bags be used for other occasions besides weddings?',
+      a: 'Absolutely! Our bags and slings are versatile and can be used for festive occasions like Diwali and Raksha Bandhan, or as thoughtful gifts for birthdays and anniversaries. They add an elegant touch to any event or celebration. Some of them are available as single pieces, and some have a minimum order (MOQ) as low as 5 pieces, making them perfect for smaller occasions too.',
     },
     {
       q: 'What materials are used in your products?',
@@ -96,6 +94,10 @@ export default async function FaqsPage() {
       ),
     },
     {
+      q: 'Do you offer customisation options for wedding favours?',
+      a: 'Yes, we offer customisation for bulk orders, especially for weddings and special events. You can select different colours, patterns or personalised elements to make the gifts truly unique for your guests.',
+    },
+    {
       q: 'Do you take bulk orders?',
       a: (
         <>
@@ -103,19 +105,44 @@ export default async function FaqsPage() {
         </>
       ),
     },
-    { q: 'Do you ship across India?', a: 'Yes, we ship to serviceable pincodes across India. You can check your pincode on any product page.' },
+    {
+      q: 'Do you deal in resale and wholesale?',
+      a: (
+        <>
+          Absolutely! We are always excited to collaborate with resellers and wholesalers. To learn more about our minimum order
+          (MOQ) and partnership options, simply connect with our team on <WhatsApp /> or{' '}
+          <a href={PHONE_URL}>give us a call</a>.
+        </>
+      ),
+    },
+    { q: 'Do you ship across India?', a: 'We deliver pan-India. Shipping timelines may vary based on your location.' },
     {
       q: 'Do you ship internationally?',
-      a: 'Not at the moment. We currently deliver within India only.',
+      a: (
+        <>
+          Yes. Please get in touch with us on <WhatsApp /> to place international single or bulk orders.
+        </>
+      ),
     },
     {
       q: 'What are the shipping charges?',
       a: (
         <>
-          Shipping is free on orders of {formatPrice(config.freeShippingThreshold)} and above. Below that, it depends on your pincode
-          and the weight of your order, from {formatPrice(Math.min(...SHIPPING_ZONES.map((z) => z.perKg)))} to{' '}
-          {formatPrice(Math.max(...SHIPPING_ZONES.map((z) => z.perKg)))} for each kg. The exact charge is shown at checkout before you
-          pay. See our <Link href="/shipping-policy">Shipping Policy</Link>.
+          Shipping charges depend on the quantity you order and the region the bag is to be delivered to. The exact charge is shown
+          at checkout before you pay. See our <Link href="/shipping-policy">Shipping Policy</Link>.
+        </>
+      ),
+    },
+    {
+      q: 'Do you have COD?',
+      a: (
+        <>
+          Sorry, we do not have a COD option at the moment. All our products are thoroughly checked by our dispatch team before
+          shipping. You can also see our reviews on our{' '}
+          <a href={business.instagram} target="_blank" rel="noopener noreferrer">
+            Instagram page
+          </a>
+          .
         </>
       ),
     },

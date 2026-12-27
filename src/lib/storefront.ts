@@ -1,4 +1,3 @@
-import { publicConfig } from '@/lib/public-config';
 import type { Product, ProductImage, ProductVariant } from '@/lib/types/catalog';
 
 /** Client-safe storefront helpers (no server imports). */
@@ -43,15 +42,6 @@ export function searchProducts(products: Product[], query: string): Product[] {
     .sort((a, b) => b.s - a.s)
     .map((r) => r.p);
 }
-
-export const freeShippingLabel = () => {
-  const amount = publicConfig.freeShippingThreshold / 100;
-  return new Intl.NumberFormat(publicConfig.locale, {
-    style: 'currency',
-    currency: publicConfig.currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
 
 interface ApiErrorBody {
   error?: { code?: string; message?: string; details?: unknown };

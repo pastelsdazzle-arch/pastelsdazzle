@@ -20,16 +20,13 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SHIPPING_TIMES } from '@/lib/business';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
-import { publicConfig } from '@/lib/public-config';
 import { shippingCharge } from '@/lib/shipping';
-import { defaultVariant, freeShippingLabel, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
+import { defaultVariant, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
 
 /** Shipping for one of this bag, once the shopper has checked a pincode. */
 const shippingNote = (product: Product, pincode: string) =>
-  product.priceCents >= publicConfig.freeShippingThreshold
-    ? 'Shipping is free.'
-    : `Shipping for one bag is ${formatPrice(shippingCharge(pincode, [{ weightGrams: product.weightGrams, quantity: 1 }]))}.`;
+  `Shipping for one bag is ${formatPrice(shippingCharge(pincode, [{ weightGrams: product.weightGrams, quantity: 1 }]))}.`;
 
 interface ProductDetailClientProps {
   product: Product;
@@ -125,7 +122,7 @@ export function ProductDetailClient({
     <div>
       {/* Announcement Bar */}
       <div className="announcement-bar">
-        Complimentary Shipping on Orders Over {freeShippingLabel()} &nbsp;•&nbsp; Festive &amp; Wedding Edit
+        Pan-India Delivery &nbsp;•&nbsp; Festive &amp; Wedding Edit
       </div>
 
       <SiteHeader />
@@ -417,7 +414,7 @@ export function ProductDetailClient({
             {/* Delivery and guarantees */}
             <div className="pdp-trust-row" style={{ marginTop: 22 }}>
               <div className="pdp-trust-pill">
-                <Truck size={16} /> Free Shipping Over {freeShippingLabel()}
+                <Truck size={16} /> Pan-India Delivery
               </div>
               <div className="pdp-trust-pill">
                 <ShieldCheck size={16} /> 2-Year Atelier Warranty

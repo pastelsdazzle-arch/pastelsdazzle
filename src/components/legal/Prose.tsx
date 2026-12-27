@@ -16,15 +16,15 @@ export function Prose({
 }) {
   return (
     <article>
-      <h1 className="text-center font-display text-3xl font-normal uppercase leading-tight tracking-[0.06em] text-espresso sm:text-4xl">
+      <h1 className="text-center font-display text-3xl font-light leading-tight text-espresso after:mx-auto after:mt-4 after:block after:h-px after:w-14 after:bg-terracotta after:content-[''] sm:text-4xl">
         {title}
       </h1>
       <div
         className={[
           'mt-9 text-base leading-7 text-cocoa sm:mt-12',
-          '[&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:uppercase [&_h2]:tracking-[0.05em] [&_h2]:text-espresso',
+          '[&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-normal [&_h2]:leading-snug [&_h2]:text-terracotta',
           '[&_p]:mb-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5',
-          '[&_a]:text-terracotta [&_a]:underline [&_a]:underline-offset-2 [&_strong]:text-espresso',
+          '[&_a]:text-terracotta [&_a]:underline [&_a]:underline-offset-2 [&_strong]:font-semibold [&_strong]:text-espresso',
         ].join(' ')}
       >
         {intro}

@@ -9,7 +9,6 @@ import { useCart } from '@/components/CartProvider';
 import { SiteHeader } from '@/components/SiteHeader';
 import { formatPrice } from '@/lib/format';
 import { saveLastOrder } from '@/lib/last-order';
-import { publicConfig } from '@/lib/public-config';
 import { loadRazorpay, payWithRazorpay, type RazorpaySuccess } from '@/lib/razorpay-client';
 import { isPincode, shippingCharge } from '@/lib/shipping';
 import { newIdempotencyKey, primaryImage, storeApi, StoreApiError } from '@/lib/storefront';
@@ -116,9 +115,8 @@ export function CheckoutClient({ paymentsReady, products }: { paymentsReady: boo
   const estimate = useMemo(() => {
     const subtotal = coupon?.subtotal ?? cart.reduce((s, c) => s + c.product.priceCents * c.quantity, 0);
     const discount = coupon?.discount ?? 0;
-    const free = coupon?.freeShipping || subtotal >= publicConfig.freeShippingThreshold;
     // Null until the pincode is complete: the charge depends on it.
-    const shippingFee = free
+    const shippingFee = coupon?.freeShipping
       ? 0
       : isPincode(form.pincode)
         ? shippingCharge(form.pincode, cart.map((c) => ({ weightGrams: c.product.weightGrams, quantity: c.quantity })))

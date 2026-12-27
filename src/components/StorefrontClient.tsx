@@ -16,7 +16,7 @@ import { useCart } from '@/components/CartProvider';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { formatPrice } from '@/lib/format';
-import { freeShippingLabel, isSoldOut, primaryImage } from '@/lib/storefront';
+import { isSoldOut, primaryImage } from '@/lib/storefront';
 import type { PublicReel, PublicTestimonial } from '@/lib/services/content';
 import type {
   BagCategorySlug,
@@ -430,7 +430,7 @@ export function StorefrontClient({
     <div>
       {/* Top Announcement Bar */}
       <div className="announcement-bar">
-        Complimentary Shipping on Orders Over {freeShippingLabel()} &nbsp;•&nbsp; Festive &amp; Wedding Edit
+        Pan-India Delivery &nbsp;•&nbsp; Festive &amp; Wedding Edit
       </div>
 
       <SiteHeader home products={initialProducts} />

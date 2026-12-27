@@ -41,8 +41,8 @@ export function evaluateCoupon(c: Coupon, subtotal: number, redeemedByCustomer =
 /** `shipping` is the charge for the order's weight and pincode (see lib/shipping). */
 export function orderTotals(subtotal: number, shipping: number, applied?: Applied | null) {
   const discount = applied?.discount ?? 0;
-  // Free-shipping threshold is judged on the pre-discount subtotal.
-  const shippingFee = applied?.freeShipping || subtotal >= config.freeShippingThreshold ? 0 : shipping;
+  // Every order pays shipping, unless the shop made a coupon that covers it.
+  const shippingFee = applied?.freeShipping ? 0 : shipping;
   return { subtotal, discount, shippingFee, total: subtotal - discount + shippingFee };
 }
 

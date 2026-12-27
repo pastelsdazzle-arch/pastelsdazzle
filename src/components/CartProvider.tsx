@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { TrackOrderModal } from '@/components/TrackOrder';
 import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
-import { publicConfig } from '@/lib/public-config';
 import { formatPrice } from '@/lib/format';
 import { defaultVariant, maxQtyFor, primaryImage } from '@/lib/storefront';
 import type { CartItem, Product, ProductVariant } from '@/lib/types/catalog';
@@ -196,7 +195,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalBagCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
   const subtotalCents = useMemo(() => cart.reduce((sum, item) => sum + item.product.priceCents * item.quantity, 0), [cart]);
-  const remainingForFreeShipping = Math.max(0, publicConfig.freeShippingThreshold - subtotalCents);
 
   const openCart = useCallback(() => setCartOpen(true), []);
   const closeCart = () => setCartOpen(false);
@@ -229,13 +227,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 <h3 className="font-serif" style={{ fontSize: '1.55rem' }}>
                   Your Bag ({totalBagCount})
                 </h3>
-                {cart.length > 0 && (
-                  <p style={{ fontSize: '0.78rem', color: 'var(--color-ink-cocoa)' }}>
-                    {remainingForFreeShipping === 0
-                      ? 'You unlocked complimentary shipping!'
-                      : `Add ${formatPrice(remainingForFreeShipping)} more for free shipping`}
-                  </p>
-                )}
               </div>
               <button type="button" className="icon-btn" aria-label="Close bag" onClick={closeCart}>
                 <X size={18} />
@@ -354,7 +345,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   }}
                 >
                   <span>Shipping</span>
-                  <span>{remainingForFreeShipping === 0 ? 'Complimentary' : 'Calculated at checkout'}</span>
+                  <span>Calculated at checkout</span>
                 </div>
                 <Link href="/checkout" className="btn-primary" style={{ width: '100%' }} onClick={closeCart}>
                   Proceed to Checkout

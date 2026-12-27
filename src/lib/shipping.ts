@@ -55,5 +55,5 @@ export function billableKg(lines: WeighedLine[]): number {
   return Math.max(1, Math.ceil(grams / 1000));
 }
 
-/** Shipping charge in paise, before free shipping is considered. */
+/** Shipping charge in paise. */
 export const shippingCharge = (pincode: string, lines: WeighedLine[]) => billableKg(lines) * shippingZone(pincode).perKg;

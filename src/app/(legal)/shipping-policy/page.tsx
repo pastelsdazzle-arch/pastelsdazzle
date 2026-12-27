@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { ContactLines, Prose } from '@/components/legal/Prose';
-import { business, CUSTOM_ORDER_DAYS, SHIPPING_TIMES } from '@/lib/business';
-import { config } from '@/lib/config';
+import { business, CUSTOM_ORDER_DAYS, SHIPPING_TIMES, WHATSAPP_URL } from '@/lib/business';
 import { formatPrice } from '@/lib/format';
 import { SHIPPING_ZONES } from '@/lib/shipping';
 
@@ -42,20 +41,25 @@ export default function ShippingPolicyPage() {
           <strong>Remote areas:</strong> {SHIPPING_TIMES.remote} business days after dispatch
         </li>
       </ul>
-      <p>We do not ship outside India at the moment.</p>
+
+      <h2>International orders</h2>
+      <p>
+        We also ship internationally. Please message us on{' '}
+        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          WhatsApp
+        </a>{' '}
+        to place a single or bulk order from outside India.
+      </p>
 
       <h2>Shipping charges</h2>
-      <ul>
-        <li>
-          <strong>Free shipping</strong> on orders of {formatPrice(config.freeShippingThreshold)} and above.
-        </li>
-        <li>
-          Below that amount, shipping depends on your pincode and the packed weight of your order. The weight is rounded up to the
-          next full kg, and the minimum is 1 kg.
-        </li>
-        <li>The exact charge is always shown at checkout before you pay.</li>
-      </ul>
-      <p>Rates for each kg:</p>
+      <p>
+        Shipping charges depend on the quantity you order and the region it is being delivered to. The exact charge is always shown
+        at checkout before you pay.
+      </p>
+      <p>
+        Within India, we charge by the packed weight of the whole order, rounded up to the next full kg (minimum 1 kg). Rates for
+        each kg:
+      </p>
       <ul>
         {SHIPPING_ZONES.filter((z) => z.places).map((z) => (
           <li key={z.places}>
