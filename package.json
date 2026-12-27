@@ -8,6 +8,7 @@
     "start": "next start -p 3003",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "images": "node scripts/build-images.mjs",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",

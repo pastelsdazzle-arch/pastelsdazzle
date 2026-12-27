@@ -437,6 +437,8 @@ export function StorefrontClient({
 
       {/* Pure Image-Only Rotating Homepage Banner */}
       <main id="top">
+        {/* The banners are pictures only, so this gives search engines and screen readers the page's heading. */}
+        <h1 className="sr-only">Handcrafted festive and wedding bags by Pastels Dazzle</h1>
         <section className="hero-banner-section" aria-label="Featured Embellished Bags">
           <div className="banner-carousel-wrap">
             <div
@@ -462,7 +464,9 @@ export function StorefrontClient({
                     src={banner.src}
                     alt={banner.alt}
                     fill
-                    priority
+                    // Phones show one banner at a time: load that first and the others after it.
+                    loading="eager"
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
                     sizes="(max-width: 480px) 100vw, (max-width: 899px) 55vw, 38vw"
                   />
                 </div>

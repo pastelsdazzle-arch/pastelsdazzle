@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Fraunces, Jost, Montserrat } from 'next/font/google';
 import { CartProvider } from '@/components/CartProvider';
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SHARE_DEFAULTS } from '@/lib/seo';
+import { config } from '@/lib/config';
 import './globals.css';
 
 const fraunces = Fraunces({
   subsets: ['latin'],
-  style: ['normal', 'italic'],
   variable: '--font-serif',
   display: 'swap',
 });
@@ -23,9 +24,12 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
-  title: 'Pastels Dazzle — Sculpted Leather Handbags & Carryalls',
-  description:
-    'Contemporary Italian-crafted handbags, totes, crossbodies, and evening clutches in warm pastel peach.',
+  metadataBase: new URL(config.siteUrl),
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  // Each page's own title and description are used in its link preview.
+  openGraph: SHARE_DEFAULTS,
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({

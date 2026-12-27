@@ -153,7 +153,8 @@ export function ProductDetailClient({
                 src={mainImage.url}
                 alt={mainImage.alt}
                 fill
-                priority
+                loading="eager"
+                fetchPriority="high"
                 sizes="(max-width: 960px) 100vw, 50vw"
                 style={{ objectFit: 'cover' }}
               />

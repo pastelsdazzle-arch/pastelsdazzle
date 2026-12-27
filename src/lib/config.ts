@@ -7,6 +7,17 @@ const int = (v: string | undefined, d: number) => {
   return Number.isFinite(n) ? n : d;
 };
 
+/**
+ * The shop's public address, used in Google's sitemap, link previews and emails. On Vercel it falls back to the
+ * project's own live domain, so a missing or localhost setting never reaches customers.
+ */
+function resolveSiteUrl(): string {
+  const set = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/+$/, '');
+  const live = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (live && (!set || /\/\/(localhost|127\.0\.0\.1)(:|$)/.test(set))) return `https://${live}`;
+  return set || 'http://localhost:3003';
+}
+
 export const config = {
   ...publicConfig,
   /** Unpaid online orders release their stock after this many minutes. */
@@ -37,7 +48,7 @@ export const config = {
     fromAddress: process.env.EMAIL_FROM_ADDRESS || '',
     fromName: process.env.EMAIL_FROM_NAME || 'Pastels Dazzle',
   },
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3003',
+  siteUrl: resolveSiteUrl(),
 };
 
 export const razorpayConfigured = () => !!(config.razorpay.keyId && config.razorpay.keySecret);

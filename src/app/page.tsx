@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
+import { JsonLd } from '@/components/JsonLd';
 import { StorefrontClient } from '@/components/StorefrontClient';
 import { getPublicReels, getPublicTestimonials } from '@/lib/services/content';
 import { getCategories, listProducts } from '@/lib/services/catalogService';
+import { shopJsonLd } from '@/lib/seo';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const IS_UI_PREVIEW = process.env.NEXT_PUBLIC_UI_PREVIEW === 'true';
 
@@ -18,5 +23,10 @@ export default async function HomePage() {
     IS_UI_PREVIEW ? undefined : getPublicReels(),
   ]);
 
-  return <StorefrontClient initialProducts={products} categories={categories} testimonials={testimonials} reels={reels} />;
+  return (
+    <>
+      <JsonLd data={shopJsonLd()} />
+      <StorefrontClient initialProducts={products} categories={categories} testimonials={testimonials} reels={reels} />
+    </>
+  );
 }
