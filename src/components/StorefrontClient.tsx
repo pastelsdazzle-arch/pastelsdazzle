@@ -548,7 +548,7 @@ export function StorefrontClient({
                     <div className="category-circle-frame">
                       <div className="category-circle-inner">
                         {cat.image ? (
-                          <Image src={cat.image} alt="" fill sizes="196px" style={{ objectFit: 'cover' }} />
+                          <Image src={cat.image} alt="" fill sizes="(max-width: 680px) 41vw, 196px" style={{ objectFit: 'cover' }} />
                         ) : (
                           // No photo yet: the shop's monogram instead of a picture of some other bag.
                           <Image src="/images/logo-mark.webp" alt="" fill unoptimized style={{ objectFit: 'contain', padding: '24%' }} />

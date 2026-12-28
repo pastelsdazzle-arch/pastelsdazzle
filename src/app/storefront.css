@@ -2429,8 +2429,11 @@ section.is-visible [data-scroll-glide] {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 16px;
-    padding-bottom: 6px;
+    gap: 12px;
+    /* Runs to the edges of the screen, past the page's side margins */
+    margin: 0 -16px;
+    padding: 4px 16px 6px;
+    scroll-padding: 0 16px;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -2440,20 +2443,22 @@ section.is-visible [data-scroll-glide] {
     display: none;
   }
 
+  /* Two large circles, with the edge of the third showing that the row can be swiped */
   .category-circle-card {
-    flex: 0 0 128px;
+    flex: 0 0 clamp(122px, 41vw, 210px);
     scroll-snap-align: start;
-    gap: 10px;
+    gap: 12px;
   }
 
   .category-circle-frame {
-    width: 122px;
-    height: 122px;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
     padding: 4px;
   }
 
   .category-circle-label {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     letter-spacing: 0.1em;
   }
 
