@@ -165,7 +165,7 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
         where: { id: { in: variantIds } },
         include: {
           product: {
-            include: { images: { select: { url: true }, orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 } },
+            include: { images: { select: { url: true, variantId: true }, orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] } },
           },
         },
       });
@@ -176,7 +176,8 @@ export async function createOrder(input: CheckoutInput, opts: { idempotencyKey?:
           throw conflict('An item in your cart is no longer available', { variantId: id });
         }
         const quantity = wanted.get(id)!;
-        return { v, p: v.product, image: v.product.images[0]?.url ?? null, quantity, lineTotal: v.product.price * quantity };
+        const photo = v.product.images.find((x) => x.variantId === v.id) ?? v.product.images.find((x) => !x.variantId) ?? v.product.images[0];
+        return { v, p: v.product, image: photo?.url ?? null, quantity, lineTotal: v.product.price * quantity };
       });
 
       const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);

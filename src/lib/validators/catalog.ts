@@ -24,6 +24,12 @@ export const variantInput = z.object({
   isActive: z.boolean().default(true),
 });
 
+/** Most photos in one group: the shared ones, or the ones of a single colour. */
+export const MAX_PHOTOS = 10;
+
+/** variantIndex: place in the variants list of the colour this photo shows; empty = shown for every colour. */
+const productImage = imageRef.extend({ variantIndex: z.number().int().min(0).max(29).nullish() });
+
 export const productInput = z
   .object({
     name: trimmed(140, 2),
@@ -46,12 +52,20 @@ export const productInput = z
     reviewCount: z.number().int().min(0).max(1_000_000).default(0),
     featured: z.boolean().default(false),
     status: z.enum(PRODUCT_STATUSES).default('draft'),
-    images: z.array(imageRef).max(10).default([]),
+    images: z.array(productImage).max(150).default([]),
     variants: z.array(variantInput).max(30).default([]),
   })
   .superRefine((p, ctx) => {
     if (p.compareAtPrice !== 0 && p.compareAtPrice < p.price) {
       ctx.addIssue({ code: 'custom', path: ['compareAtPrice'], message: 'The original price must be higher than the selling price' });
+    }
+    const perColour = new Map<number | null, number>();
+    for (const i of p.images) perColour.set(i.variantIndex ?? null, (perColour.get(i.variantIndex ?? null) ?? 0) + 1);
+    if ([...perColour.values()].some((n) => n > MAX_PHOTOS)) {
+      ctx.addIssue({ code: 'custom', path: ['images'], message: `Use up to ${MAX_PHOTOS} photos for each colour` });
+    }
+    if ([...perColour.keys()].some((i) => i !== null && i >= p.variants.length)) {
+      ctx.addIssue({ code: 'custom', path: ['images'], message: 'A photo belongs to a colour that is not in the list' });
     }
     const skus = p.variants.map((v) => v.sku);
     if (new Set(skus).size !== skus.length) {

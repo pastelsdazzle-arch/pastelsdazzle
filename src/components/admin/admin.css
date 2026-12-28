@@ -230,7 +230,21 @@
 .adm-imgs .ct { display: flex; justify-content: space-between; margin-top: 6px; }
 .adm-imgs .main { position: absolute; top: 8px; left: 8px; padding: 2px 9px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 600; }
 .adm-swatch { width: 46px; height: 42px; padding: 3px; border: 1px solid #d9cfc8; border-radius: 10px; background: #fff; cursor: pointer; }
-.adm-var { display: grid; grid-template-columns: 46px minmax(130px, 1.3fr) minmax(130px, 1.2fr) 100px 120px 36px; gap: 12px; align-items: end; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.adm-var { display: grid; grid-template-columns: 46px minmax(130px, 1.3fr) minmax(130px, 1.2fr) 100px 120px 36px; gap: 12px; align-items: end; }
+.adm-col { padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
+.adm-col .ph { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.adm-col .adm-imgs { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
+.adm-swatch.wide { width: 100%; }
+.adm-swatch.pick { box-shadow: inset 0 0 0 3px #fff; }
+.adm-pal { display: grid; gap: 14px; max-height: 300px; overflow-y: auto; padding: 2px; }
+.adm-pal .lab { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.adm-pal .dots { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-pal .dots button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(36, 27, 24, .18); border-radius: 50%; cursor: pointer; }
+.adm-pal .dots button.on { outline: 2px solid var(--brand); outline-offset: 2px; }
+.adm-shades { display: flex; overflow: hidden; border: 1px solid rgba(36, 27, 24, .18); border-radius: 10px; }
+.adm-shades button { flex: 1; height: 38px; border: 0; cursor: pointer; }
+.adm-shades button.on { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px var(--ink); }
+.adm-dot { width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; }
 .adm-var .adm-switch { min-height: 42px; align-items: center; }
 
 /* ── windows and messages ── */

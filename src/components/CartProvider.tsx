@@ -7,7 +7,7 @@ import { Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { TrackOrderModal } from '@/components/TrackOrder';
 import { ORDER_TRACKING_ENABLED } from '@/lib/public-config';
 import { formatPrice } from '@/lib/format';
-import { defaultVariant, maxQtyFor, primaryImage } from '@/lib/storefront';
+import { defaultVariant, maxQtyFor, photosFor } from '@/lib/storefront';
 import type { CartItem, Product, ProductVariant } from '@/lib/types/catalog';
 
 interface CartContextValue {
@@ -245,7 +245,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {cart.map(({ product, variant, quantity }) => {
-                    const img = primaryImage(product);
+                    const img = photosFor(product, variant.id)[0]!;
                     const atMax = quantity >= maxQtyFor(variant);
                     return (
                       <div

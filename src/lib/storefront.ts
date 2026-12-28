@@ -10,6 +10,12 @@ export function primaryImage(product: Product): Pick<ProductImage, 'url' | 'alt'
   return img ?? { url: PLACEHOLDER_IMAGE, alt: product.name };
 }
 
+/** Photos for one colour: its own first, then the ones shared by every colour. */
+export function photosFor(product: Product, variantId?: string): Pick<ProductImage, 'url' | 'alt'>[] {
+  const photos = [...product.images.filter((i) => variantId && i.variantId === variantId), ...product.images.filter((i) => !i.variantId)];
+  return photos.length ? photos : [primaryImage(product)];
+}
+
 /** How many of this variant a shopper may hold in one cart line. */
 export const maxQtyFor = (variant: ProductVariant) => Math.max(0, Math.min(MAX_QTY_PER_LINE, variant.stock));
 

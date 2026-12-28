@@ -21,7 +21,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SHIPPING_TIMES } from '@/lib/business';
 import { formatPrice, getDiscountPercent } from '@/lib/format';
 import { shippingCharge } from '@/lib/shipping';
-import { defaultVariant, maxQtyFor, primaryImage, storeApi } from '@/lib/storefront';
+import { defaultVariant, maxQtyFor, photosFor, primaryImage, storeApi } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
 
 /** Shipping for one of this bag, once the shopper has checked a pincode. */
@@ -50,6 +50,7 @@ export function ProductDetailClient({
   const [selectedVariantId, setSelectedVariantId] = useState(
     defaultVariant(product)?.id ?? ''
   );
+  const [photoIdx, setPhotoIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [pincodeOpen, setPincodeOpen] = useState(false);
   const [pincode, setPincode] = useState('');
@@ -67,7 +68,8 @@ export function ProductDetailClient({
     product.variants[0];
   const maxQty = selectedVariant ? maxQtyFor(selectedVariant) : 0;
   const soldOut = maxQty === 0;
-  const mainImage = primaryImage(product);
+  const photos = photosFor(product, selectedVariant?.id);
+  const mainImage = photos[photoIdx] ?? photos[0]!;
 
   // Keep the chosen quantity within what this colourway has in stock.
   useEffect(() => {
@@ -160,6 +162,23 @@ export function ProductDetailClient({
               />
             </div>
 
+            {photos.length > 1 && (
+              <div className="pdp-photos" role="group" aria-label="More photos">
+                {photos.map((photo, i) => (
+                  <button
+                    key={photo.url}
+                    type="button"
+                    className={photo === mainImage ? 'active' : ''}
+                    aria-label={`Photo ${i + 1} of ${photos.length}`}
+                    aria-pressed={photo === mainImage}
+                    onClick={() => setPhotoIdx(i)}
+                  >
+                    <Image src={photo.url} alt="" fill sizes="76px" style={{ objectFit: 'cover' }} />
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Colorway Thumbnail Cards directly below the product image */}
             <div style={{ marginTop: 16 }}>
               <div className="pdp-label">
@@ -172,12 +191,15 @@ export function ProductDetailClient({
                     <button
                       key={variant.id}
                       type="button"
-                      onClick={() => setSelectedVariantId(variant.id)}
+                      onClick={() => {
+                        setSelectedVariantId(variant.id);
+                        setPhotoIdx(0);
+                      }}
                       className={`pdp-variant-card ${active ? 'active' : ''}`}
                     >
                       <div className="pdp-variant-thumb">
                         <Image
-                          src={mainImage.url}
+                          src={photosFor(product, variant.id)[0]!.url}
                           alt={variant.colorName}
                           fill
                           sizes="120px"

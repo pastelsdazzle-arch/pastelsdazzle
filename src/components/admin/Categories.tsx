@@ -42,7 +42,7 @@ export function Categories() {
               ))}
             </tbody>
           </table>
-        ) : <Empty icon={FolderOpen} title="No categories yet">Add one, for example Totes or Clutches.</Empty>}
+        ) : <Empty icon={FolderOpen} title="No categories yet">Add one, for example Clutches or Potlis.</Empty>}
         {data && <Pager page={1} pages={1} total={data.categories.length} noun="category" onPage={() => {}} />}
       </div>
       {edit && (

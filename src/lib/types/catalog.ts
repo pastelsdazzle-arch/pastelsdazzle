@@ -15,6 +15,8 @@ export interface ProductImage {
   url: string;
   alt: string;
   isPrimary: boolean;
+  /** The colour this photo shows; empty = every colour. */
+  variantId?: string | null;
 }
 
 export interface Product {
@@ -45,6 +47,8 @@ export interface Product {
 export interface CategoryOption {
   slug: BagCategorySlug;
   label: string;
+  /** Photo chosen in the admin. */
+  imageUrl?: string | null;
 }
 
 export interface CartItem {

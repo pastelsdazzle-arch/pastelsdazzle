@@ -11,7 +11,7 @@ import { formatPrice } from '@/lib/format';
 import { saveLastOrder } from '@/lib/last-order';
 import { loadRazorpay, payWithRazorpay, type RazorpaySuccess } from '@/lib/razorpay-client';
 import { isPincode, shippingCharge } from '@/lib/shipping';
-import { newIdempotencyKey, primaryImage, storeApi, StoreApiError } from '@/lib/storefront';
+import { newIdempotencyKey, photosFor, storeApi, StoreApiError } from '@/lib/storefront';
 import type { Product } from '@/lib/types/catalog';
 
 interface CouponPreview {
@@ -169,7 +169,7 @@ export function CheckoutClient({ paymentsReady, products }: { paymentsReady: boo
         colorName: c.variant.colorName,
         quantity: c.quantity,
         lineTotal: c.product.priceCents * c.quantity,
-        image: primaryImage(c.product).url,
+        image: photosFor(c.product, c.variant.id)[0]!.url,
       })),
       subtotal: order.subtotal,
       discount: order.discount,
@@ -376,7 +376,7 @@ export function CheckoutClient({ paymentsReady, products }: { paymentsReady: boo
               {cart.map(({ product, variant, quantity }) => (
                 <li key={variant.id}>
                   <span className="checkout-thumb">
-                    <Image src={primaryImage(product).url} alt="" fill sizes="64px" />
+                    <Image src={photosFor(product, variant.id)[0]!.url} alt="" fill sizes="64px" />
                   </span>
                   <span className="checkout-item-name">
                     {product.name}

@@ -149,7 +149,8 @@ function productFields(input: ProductInput) {
   };
 }
 
-const imageFields = (img: ProductInput['images'][number], i: number, name: string) => ({
+/** variantIds: the saved colours, in the order of the form. */
+const imageFields = (img: ProductInput['images'][number], i: number, name: string, variantIds: string[]) => ({
   url: img.url,
   publicId: img.publicId ?? null,
   alt: img.alt || name,
@@ -157,6 +158,7 @@ const imageFields = (img: ProductInput['images'][number], i: number, name: strin
   sortOrder: i,
   width: img.width ?? null,
   height: img.height ?? null,
+  variantId: img.variantIndex == null ? null : (variantIds[img.variantIndex] ?? null),
 });
 
 export async function createProduct(input: ProductInput, admin: AdminIdentity) {
@@ -169,7 +171,6 @@ export async function createProduct(input: ProductInput, admin: AdminIdentity) {
         data: {
           slug,
           ...productFields(input),
-          images: { create: input.images.map((img, i) => imageFields(img, i, input.name)) },
           variants: {
             create: input.variants.map((v, i) => ({
               colorName: v.colorName,
@@ -181,8 +182,10 @@ export async function createProduct(input: ProductInput, admin: AdminIdentity) {
             })),
           },
         },
-        select: { id: true },
+        select: { id: true, variants: { select: { id: true }, orderBy: { sortOrder: 'asc' } } },
       });
+      const variantIds = p.variants.map((v) => v.id);
+      await tx.productImage.createMany({ data: input.images.map((img, i) => ({ productId: p.id, ...imageFields(img, i, input.name, variantIds) })) });
       await audit(admin, 'product.create', 'product', p.id, { name: input.name }, tx);
       return p.id;
     });
@@ -207,7 +210,29 @@ export async function updateProduct(id: string, input: ProductInput, admin: Admi
         data: { slug: input.slug ?? existing.slug, ...productFields(input), updatedAt: new Date() },
       });
 
-      /* images: diff by id */
+      /* variants: diff by id; stock edits are applied as a delta against what the form loaded */
+      const currentVars = await tx.productVariant.findMany({ where: { productId: id } });
+      const keepVarIds = new Set(input.variants.filter((v) => v.id).map((v) => v.id!));
+      const dropVars = currentVars.filter((v) => !keepVarIds.has(v.id));
+      if (dropVars.length) {
+        await tx.productVariant.deleteMany({ where: { id: { in: dropVars.map((v) => v.id) } } });
+      }
+      const variantIds: string[] = [];
+      for (const [i, v] of input.variants.entries()) {
+        const base = { colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, isActive: v.isActive, sortOrder: i };
+        const cur = v.id ? currentVars.find((c) => c.id === v.id) : undefined;
+        if (cur) {
+          const delta = v.baseStock == null ? null : v.stock - v.baseStock;
+          const stock = delta == null ? v.stock : Math.max(0, cur.stock + delta);
+          await tx.productVariant.update({ where: { id: cur.id }, data: { ...base, stock } });
+          variantIds.push(cur.id);
+        } else {
+          const added = await tx.productVariant.create({ data: { productId: id, ...base, stock: v.stock }, select: { id: true } });
+          variantIds.push(added.id);
+        }
+      }
+
+      /* images: diff by id; after the colours, because a photo can belong to one */
       const currentImgs = await tx.productImage.findMany({ where: { productId: id } });
       const keepImgIds = new Set(input.images.filter((i) => i.id).map((i) => i.id!));
       const dropImgs = currentImgs.filter((i) => !keepImgIds.has(i.id));
@@ -216,30 +241,13 @@ export async function updateProduct(id: string, input: ProductInput, admin: Admi
         removedPublicIds.push(...dropImgs.map((i) => i.publicId).filter((p): p is string => !!p));
       }
       for (const [i, img] of input.images.entries()) {
-        const values = imageFields(img, i, input.name);
-        if (img.id && currentImgs.some((c) => c.id === img.id)) {
-          await tx.productImage.update({ where: { id: img.id }, data: values });
+        const values = imageFields(img, i, input.name, variantIds);
+        const cur = img.id ? currentImgs.find((c) => c.id === img.id) : undefined;
+        if (cur) {
+          const changed = (Object.keys(values) as (keyof typeof values)[]).some((k) => cur[k] !== values[k]);
+          if (changed) await tx.productImage.update({ where: { id: cur.id }, data: values });
         } else {
           await tx.productImage.create({ data: { productId: id, ...values } });
-        }
-      }
-
-      /* variants: diff by id; stock edits are applied as a delta against what the form loaded */
-      const currentVars = await tx.productVariant.findMany({ where: { productId: id } });
-      const keepVarIds = new Set(input.variants.filter((v) => v.id).map((v) => v.id!));
-      const dropVars = currentVars.filter((v) => !keepVarIds.has(v.id));
-      if (dropVars.length) {
-        await tx.productVariant.deleteMany({ where: { id: { in: dropVars.map((v) => v.id) } } });
-      }
-      for (const [i, v] of input.variants.entries()) {
-        const base = { colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, isActive: v.isActive, sortOrder: i };
-        const cur = v.id ? currentVars.find((c) => c.id === v.id) : undefined;
-        if (cur) {
-          const delta = v.baseStock == null ? null : v.stock - v.baseStock;
-          const stock = delta == null ? v.stock : Math.max(0, cur.stock + delta);
-          await tx.productVariant.update({ where: { id: cur.id }, data: { ...base, stock } });
-        } else {
-          await tx.productVariant.create({ data: { productId: id, ...base, stock: v.stock } });
         }
       }
       await audit(admin, 'product.update', 'product', id, { name: input.name }, tx);

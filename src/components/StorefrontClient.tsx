@@ -111,18 +111,6 @@ const CLIENT_TESTIMONIALS: ClientTestimonial[] = [
 
 type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'rating';
 
-/** Decorative fallbacks for category tiles whose products have no photo yet. */
-const CATEGORY_FALLBACK_IMAGES = [
-  '/images/bag-tote-peach.jpg',
-  '/images/bag-crossbody-clay.jpg',
-  '/images/bag-clutch-pearl.jpg',
-  '/images/bag-satchel-espresso.jpg',
-  '/images/bag-weekender-sand.jpg',
-  '/images/bag-bucket-rose.jpg',
-  '/images/bag-baguette-apricot.jpg',
-  '/images/hero-editorial.jpg',
-];
-
 export function StorefrontClient({
   initialProducts,
   categories,
@@ -271,17 +259,17 @@ export function StorefrontClient({
       }))
     : CLIENT_TESTIMONIALS;
 
-  // One tile per live category (admin-managed), pictured by one of its own products.
+  // One tile per live category, pictured by its own photo from the admin, or else by one of its products.
   const categoryShowcase = useMemo(
     () =>
       categories
         .filter((c) => c.slug !== 'all')
-        .map((c, i) => {
+        .map((c) => {
           const sample = initialProducts.find((p) => p.categorySlug === c.slug && p.images.length > 0);
           return {
             label: c.label,
             category: c.slug,
-            image: sample ? primaryImage(sample).url : CATEGORY_FALLBACK_IMAGES[i % CATEGORY_FALLBACK_IMAGES.length],
+            image: c.imageUrl || (sample ? primaryImage(sample).url : null),
           };
         }),
     [categories, initialProducts]
@@ -559,13 +547,12 @@ export function StorefrontClient({
                   >
                     <div className="category-circle-frame">
                       <div className="category-circle-inner">
-                        <Image
-                          src={cat.image}
-                          alt={cat.label}
-                          fill
-                          sizes="196px"
-                          style={{ objectFit: 'cover' }}
-                        />
+                        {cat.image ? (
+                          <Image src={cat.image} alt="" fill sizes="196px" style={{ objectFit: 'cover' }} />
+                        ) : (
+                          // No photo yet: the shop's monogram instead of a picture of some other bag.
+                          <Image src="/images/logo-mark.webp" alt="" fill unoptimized style={{ objectFit: 'contain', padding: '24%' }} />
+                        )}
                       </div>
                     </div>
                     <span className="category-circle-label">{cat.label}</span>

@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, ExternalLink, Plus, ShoppingBag, Star, Trash2 } 
 import {
   act, api, Badge, Check, confirmDo, Empty, Field, LoadError, Loading, money, PageHead, Pager, qs, Rupees, SearchBox, Thumb, thumb, toast, toPaise, toRupees, UploadButton, useDebounced, useFetch, type Uploaded,
 } from './ui';
+import { shadeFor } from '@/lib/colours';
+import { ColourPicker } from './ColourPicker';
 import { useUnsaved } from './use-unsaved';
 
 interface Row { id: string; name: string; slug: string; price: number; compareAtPrice: number; weightGrams: number; status: string; featured: boolean; categoryName: string | null; stock: number; variantCount: number; image: string | null }
@@ -90,14 +92,19 @@ export function ProductsList({ initialStock = '' }: { initialStock?: string }) {
   );
 }
 
-interface Variant { id?: string; colorName: string; colorHex: string; sku: string; stock: number; baseStock?: number; isActive: boolean }
-interface Img { id?: string; url: string; publicId: string | null; alt: string; width?: number | null; height?: number | null }
+/** key: tells colours apart in the form, also before they are saved. */
+interface Variant { key: string; id?: string; colorName: string; colorHex: string; sku: string; stock: number; baseStock?: number; isActive: boolean }
+/** colour: the key of the colour this photo shows; null = every colour. */
+interface Img { colour: string | null; id?: string; url: string; publicId: string | null; alt: string; width?: number | null; height?: number | null }
 interface Form {
   name: string; slug: string; subtitle: string; description: string; price: string; compareAtPrice: string; badge: string; categoryId: string;
   material: string; dimensions: string; weight: string; weightGrams: string; careInstructions: string; highlights: string; rating: string; reviewCount: string;
   featured: boolean; status: 'draft' | 'active' | 'archived'; images: Img[]; variants: Variant[];
 }
-const newVariant = (): Variant => ({ colorName: '', colorHex: '#CCCCCC', sku: '', stock: 0, isActive: true });
+const NO_SHADE = '#CCCCCC';
+const MAX_PHOTOS = 10;
+let lastKey = 0;
+const newVariant = (): Variant => ({ key: `new-${lastKey++}`, colorName: '', colorHex: NO_SHADE, sku: '', stock: 0, isActive: true });
 const EMPTY: Form = {
   name: '', slug: '', subtitle: '', description: '', price: '', compareAtPrice: '', badge: '', categoryId: '', material: '', dimensions: '', weight: '', weightGrams: '',
   careInstructions: '', highlights: '', rating: '0', reviewCount: '0', featured: false, status: 'draft', images: [], variants: [newVariant()],
@@ -109,7 +116,7 @@ interface ApiProduct {
   name: string; slug: string; subtitle: string; description: string; price: number; compareAtPrice: number;
   badge: string | null; categoryId: string | null; material: string; dimensions: string; weight: string; weightGrams: number;
   careInstructions: string[]; highlights: string[]; rating: number; reviewCount: number; featured: boolean;
-  status: Form['status']; images: Img[]; variants: Variant[];
+  status: Form['status']; images: (Omit<Img, 'colour'> & { variantId: string | null })[]; variants: (Omit<Variant, 'key'> & { id: string })[];
 }
 
 const toForm = (p: ApiProduct): Form => ({
@@ -117,8 +124,8 @@ const toForm = (p: ApiProduct): Form => ({
   badge: p.badge ?? '', categoryId: p.categoryId ?? '', material: p.material, dimensions: p.dimensions, weight: p.weight, weightGrams: p.weightGrams ? String(p.weightGrams) : '',
   careInstructions: p.careInstructions.join('\n'), highlights: p.highlights.join('\n'), rating: String(p.rating), reviewCount: String(p.reviewCount),
   featured: p.featured, status: p.status,
-  images: p.images.map((i) => ({ id: i.id, url: i.url, publicId: i.publicId, alt: i.alt, width: i.width, height: i.height })),
-  variants: p.variants.map((v) => ({ id: v.id, colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, stock: v.stock, baseStock: v.stock, isActive: v.isActive })),
+  images: p.images.map((i) => ({ colour: i.variantId, id: i.id, url: i.url, publicId: i.publicId, alt: i.alt, width: i.width, height: i.height })),
+  variants: p.variants.map((v) => ({ key: v.id, id: v.id, colorName: v.colorName, colorHex: v.colorHex, sku: v.sku, stock: v.stock, baseStock: v.stock, isActive: v.isActive })),
 });
 
 /** A product code such as PD-CAM-DUS, so nobody has to invent one. */
@@ -179,16 +186,16 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setVar = (i: number, patch: Partial<Variant>) => setForm((f) => ({ ...f, variants: f.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
-  const move = (i: number, d: number) => {
-    const a = [...form.images];
-    const j = i + d;
-    if (j < 0 || j >= a.length) return;
-    [a[i], a[j]] = [a[j]!, a[i]!];
-    set('images', a);
-  };
+  const [picking, setPicking] = useState<number | null>(null);
+  const fillCodes = () => setForm((f) => (f.name.trim() ? { ...f, variants: withCodes(f.name, f.variants) } : f));
+  /** Replaces the photos of one colour (null = the shared ones), leaving all others as they are. */
+  const setPhotos = (colour: string | null, next: (now: Img[]) => Img[]) =>
+    setForm((f) => ({ ...f, images: [...f.images.filter((i) => i.colour !== colour), ...next(f.images.filter((i) => i.colour === colour)).slice(0, MAX_PHOTOS)] }));
   const save = async () => {
     setTried(true);
     const variants = withCodes(form.name, form.variants);
+    // Shared photos first, then each colour's, so the main photo is always the first shared one if there is any.
+    const images = [null, ...variants.map((v) => v.key)].flatMap((key, n) => form.images.filter((i) => i.colour === key).map((i) => ({ ...i, variantIndex: n ? n - 1 : null, alt: i.alt || (n ? `${form.name} in ${variants[n - 1]!.colorName}` : form.name) })));
     set('variants', variants);
     const todo = problems({ ...form, variants });
     if (todo.length) return toast(todo[0]!, 'err');
@@ -199,7 +206,7 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
       material: form.material, dimensions: form.dimensions, weight: form.weight, weightGrams: Number(form.weightGrams) || 0,
       careInstructions: lines(form.careInstructions), highlights: lines(form.highlights),
       rating: Number(form.rating) || 0, reviewCount: Number(form.reviewCount) || 0, featured: form.featured, status: form.status,
-      images: form.images.map((i) => ({ ...i, alt: i.alt || form.name })),
+      images,
       variants: variants.map((v) => ({ ...v, stock: Number(v.stock) || 0 })),
     };
     await act(async () => {
@@ -240,40 +247,28 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
 
           <section className="adm-card">
             <h2>Photos</h2>
-            <p className="adm-sub">Up to 10. The first photo is the main one. Use the arrows to change the order.</p>
-            {form.images.length > 0 && (
-              <div className="adm-imgs">
-                {form.images.map((im, i) => (
-                  <div className="it" key={im.url}>
-                    {i === 0 && <span className="main">Main</span>}
-                    <img src={thumb(im.url, 300)} alt={im.alt || `Photo ${i + 1}`} />
-                    <div className="ct">
-                      <button type="button" className="adm-btn sm ico" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move photo ${i + 1} earlier`}><ArrowLeft size={15} /></button>
-                      <button type="button" className="adm-btn sm ico" disabled={i === form.images.length - 1} onClick={() => move(i, 1)} aria-label={`Move photo ${i + 1} later`}><ArrowRight size={15} /></button>
-                      <button type="button" className="adm-btn sm ico dng" onClick={() => set('images', form.images.filter((_, j) => j !== i))} aria-label={`Remove photo ${i + 1}`}><Trash2 size={15} /></button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {form.images.length < 10 && (
-              <div style={{ marginTop: 14 }}>
-                <UploadButton folder="products" multiple label="Upload photos" onDone={(u: Uploaded[]) => setForm((f) => ({ ...f, images: [...f.images, ...u.map((x) => ({ url: x.url, publicId: x.publicId, alt: '', width: x.width, height: x.height }))].slice(0, 10) }))} />
-              </div>
-            )}
+            <p className="adm-sub">Up to {MAX_PHOTOS}, shown for every colour. The first one is the main photo in the shop. Photos of a single colour go under that colour below.</p>
+            <Photos images={form.images.filter((i) => i.colour === null)} main onChange={(next) => setPhotos(null, next)} colour={null} />
           </section>
 
           <section className="adm-card">
             <h2>Colours and stock</h2>
-            <p className="adm-sub">Each colour has its own stock. When it reaches 0, that colour shows as sold out.</p>
+            <p className="adm-sub">Each colour has its own stock and photos. When stock reaches 0, that colour shows as sold out. Tap the square to choose the shade.</p>
             {form.variants.map((v, i) => (
-              <div className="adm-var" key={v.id ?? `new-${i}`}>
-                <input className="adm-swatch" type="color" value={v.colorHex} onChange={(e) => setVar(i, { colorHex: e.target.value.toUpperCase() })} aria-label={`Pick the shade for ${v.colorName || `colour ${i + 1}`}`} />
-                <Field label="Colour name"><input className="adm-in" value={v.colorName} maxLength={60} placeholder="Dusty Blush" onChange={(e) => setVar(i, { colorName: e.target.value })} onBlur={() => form.name.trim() && setForm((f) => ({ ...f, variants: withCodes(f.name, f.variants) }))} /></Field>
-                <div className="v-sku"><Field label="Product code"><input className="adm-in" value={v.sku} maxLength={40} onChange={(e) => setVar(i, { sku: e.target.value.toUpperCase() })} /></Field></div>
-                <Field label="In stock"><input className="adm-in" inputMode="numeric" value={v.stock} onChange={(e) => setVar(i, { stock: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
-                <div className="v-on"><Check label="On sale" checked={v.isActive} onChange={(on) => setVar(i, { isActive: on })} /></div>
-                {form.variants.length > 1 && !v.id ? <button type="button" className="adm-btn sm ico dng" aria-label={`Remove colour ${i + 1}`} onClick={() => set('variants', form.variants.filter((_, j) => j !== i))}><Trash2 size={15} /></button> : <span />}
+              <div className="adm-col" key={v.key}>
+                <div className="adm-var">
+                  <button type="button" className="adm-swatch pick" style={{ backgroundColor: v.colorHex }} onClick={() => setPicking(i)} title="Choose the colour" aria-label={`Choose the shade for ${v.colorName || `colour ${i + 1}`}`} />
+                  <Field label="Colour name"><input className="adm-in" value={v.colorName} maxLength={60} placeholder="Dusty Blush" onChange={(e) => setVar(i, { colorName: e.target.value })} onBlur={() => { const known = shadeFor(v.colorName); if (known && v.colorHex === NO_SHADE) setVar(i, { colorHex: known }); fillCodes(); }} /></Field>
+                  <div className="v-sku"><Field label="Product code"><input className="adm-in" value={v.sku} maxLength={40} onChange={(e) => setVar(i, { sku: e.target.value.toUpperCase() })} /></Field></div>
+                  <Field label="In stock"><input className="adm-in" inputMode="numeric" value={v.stock} onChange={(e) => setVar(i, { stock: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
+                  <div className="v-on"><Check label="On sale" checked={v.isActive} onChange={(on) => setVar(i, { isActive: on })} /></div>
+                  {form.variants.length > 1 && !v.id ? <button type="button" className="adm-btn sm ico dng" aria-label={`Remove colour ${i + 1}`} onClick={() => setForm((f) => ({ ...f, variants: f.variants.filter((x) => x.key !== v.key), images: f.images.filter((x) => x.colour !== v.key) }))}><Trash2 size={15} /></button> : <span />}
+                </div>
+                <div className="ph">
+                  <b>Photos of {v.colorName.trim() || `colour ${i + 1}`}</b>
+                  <p className="adm-sub">Shown when a customer picks this colour. Leave empty to use the photos above.</p>
+                  <Photos images={form.images.filter((x) => x.colour === v.key)} colour={v.key} onChange={(next) => setPhotos(v.key, next)} />
+                </div>
               </div>
             ))}
             <button type="button" className="adm-btn sm" style={{ marginTop: 14 }} onClick={() => set('variants', [...form.variants, newVariant()])}><Plus size={15} /> Add another colour</button>
@@ -332,6 +327,43 @@ function ProductForm({ id, initial }: { id: string | null; initial: Form }) {
             <button type="button" className="adm-btn" disabled={saving} onClick={async () => { if (await confirmDo({ title: 'Undo all changes?', body: 'Everything you changed since the last save is lost.', yes: 'Undo changes', danger: true })) { setForm(saved); setTried(false); } }}>Undo changes</button>
             {saveButton}
           </div>
+        </div>
+      )}
+      {picking !== null && form.variants[picking] && (
+        <ColourPicker hex={form.variants[picking].colorHex} name={form.variants[picking].colorName} onClose={() => setPicking(null)} onPick={(colorHex, colorName) => { setVar(picking, { colorHex, colorName }); fillCodes(); setPicking(null); }} />
+      )}
+    </>
+  );
+}
+
+/** One group of photos: the shared ones, or the ones of a single colour. */
+function Photos({ images, colour, main, onChange }: { images: Img[]; colour: string | null; main?: boolean; onChange: (next: (now: Img[]) => Img[]) => void }) {
+  const move = (i: number, d: number) =>
+    onChange((now) => {
+      const a = [...now];
+      if (a[i] && a[i + d]) [a[i], a[i + d]] = [a[i + d]!, a[i]!];
+      return a;
+    });
+  return (
+    <>
+      {images.length > 0 && (
+        <div className="adm-imgs">
+          {images.map((im, i) => (
+            <div className="it" key={im.url}>
+              {main && i === 0 && <span className="main">Main</span>}
+              <img src={thumb(im.url, 300)} alt={im.alt || `Photo ${i + 1}`} />
+              <div className="ct">
+                <button type="button" className="adm-btn sm ico" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move photo ${i + 1} earlier`}><ArrowLeft size={15} /></button>
+                <button type="button" className="adm-btn sm ico" disabled={i === images.length - 1} onClick={() => move(i, 1)} aria-label={`Move photo ${i + 1} later`}><ArrowRight size={15} /></button>
+                <button type="button" className="adm-btn sm ico dng" onClick={() => onChange((now) => now.filter((x) => x.url !== im.url))} aria-label={`Remove photo ${i + 1}`}><Trash2 size={15} /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {images.length < MAX_PHOTOS && (
+        <div style={{ marginTop: 12 }}>
+          <UploadButton folder="products" multiple label="Upload photos" onDone={(u: Uploaded[]) => onChange((now) => [...now, ...u.map((x) => ({ colour, url: x.url, publicId: x.publicId, alt: '', width: x.width, height: x.height }))])} />
         </div>
       )}
     </>

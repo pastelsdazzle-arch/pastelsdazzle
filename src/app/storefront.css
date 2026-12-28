@@ -1392,6 +1392,30 @@ img {
 }
 
 /* Visual Color Variant Cards (below product image) */
+.pdp-photos {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.pdp-photos button {
+  position: relative;
+  flex: 0 0 76px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 10px;
+  background: var(--color-ivory-card);
+}
+
+.pdp-photos button.active {
+  border-color: var(--color-ink-espresso);
+  box-shadow: 0 0 0 1px var(--color-ink-espresso);
+}
+
 .pdp-variant-cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2288,7 +2312,7 @@ section.is-visible [data-scroll-glide] {
   .header-inner {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    padding: 8px 12px;
+    padding: 14px 12px 16px;
   }
   .header-inner .mobile-menu-btn {
     display: inline-flex;

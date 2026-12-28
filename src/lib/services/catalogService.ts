@@ -52,7 +52,7 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
     rating: p.rating,
     reviewCount: p.reviewCount,
     featured: p.featured,
-    images: p.images.map((i) => ({ id: i.id, productId: p.id, url: i.url, alt: i.alt || p.name, isPrimary: i.isPrimary })),
+    images: p.images.map((i) => ({ id: i.id, productId: p.id, url: i.url, alt: i.alt || p.name, isPrimary: i.isPrimary, variantId: i.variantId })),
     variants: p.variants.map((v) => ({
       id: v.id,
       productId: p.id,
@@ -64,7 +64,7 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
   }));
 
   return {
-    categories: [{ slug: 'all', label: 'All Silhouettes' }, ...cats.map((c) => ({ slug: c.slug, label: c.name }))],
+    categories: [{ slug: 'all', label: 'All Silhouettes' }, ...cats.map((c) => ({ slug: c.slug, label: c.name, imageUrl: c.imageUrl }))],
     products: list,
   };
 }
@@ -73,7 +73,7 @@ export async function loadCatalogFromDb(): Promise<{ categories: CategoryOption[
  * Cached and tag-invalidated by every admin write and every order (stock changes), so storefront
  * traffic almost never reaches the database. The hourly expiry is only a safety net.
  */
-const getCatalog = unstable_cache(loadCatalogFromDb, ['storefront-catalog-v3'], {
+const getCatalog = unstable_cache(loadCatalogFromDb, ['storefront-catalog-v4'], {
   tags: [CATALOG_TAG],
   revalidate: 3600,
 });
