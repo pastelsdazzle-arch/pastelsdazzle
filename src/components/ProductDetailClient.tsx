@@ -409,30 +409,34 @@ export function ProductDetailClient({
             </div>
 
             {/* Highlights */}
-            <div className="pdp-detail-box">
-              <h3>Atelier Highlights</h3>
-              <ul>
-                {product.highlights.map((item) => (
-                  <li key={item}>
-                    <Check size={15} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {product.highlights.length > 0 && (
+              <div className="pdp-detail-box">
+                <h3>Product Highlights</h3>
+                <ul>
+                  {product.highlights.map((item) => (
+                    <li key={item}>
+                      <Check size={15} />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Care Instructions */}
-            <div className="pdp-detail-box">
-              <h3>Leather Care Instructions</h3>
-              <ul>
-                {product.careInstructions.map((step) => (
-                  <li key={step}>
-                    <Sparkles size={14} />
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {product.careInstructions.length > 0 && (
+              <div className="pdp-detail-box">
+                <h3>Care Instructions</h3>
+                <ul>
+                  {product.careInstructions.map((step) => (
+                    <li key={step}>
+                      <Sparkles size={14} />
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Delivery and guarantees */}
             <div className="pdp-trust-row" style={{ marginTop: 22 }}>
